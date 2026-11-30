@@ -67,10 +67,12 @@ function Signup({ autoLogout }) {
 
         navigate("/branch-finyear");
       } else {
-        setError("Login failed, please try again.");
+        setError(data.message || "Login failed, please try again.");
       }
     } catch (error) {
-      setError(error.data ? error.data.message : error.message);
+      setError(
+        error?.data?.message || error?.message || "Login failed, please try again."
+      );
     }
   };
 

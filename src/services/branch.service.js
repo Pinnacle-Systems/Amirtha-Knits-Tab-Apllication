@@ -7,8 +7,9 @@ export async function get(req, res) {
 
   try {
     const sql = `
-      SELECT A.GTCOMPMASTID, A.COMPCODE
-      FROM GTCOMPMAST A
+          SELECT A.GTCOMPMASTID, A.COMPCODE
+FROM GTCOMPMAST A
+WHERE A.PTRANSACTION='COMPANY'
      
     `;
 

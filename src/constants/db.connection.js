@@ -3,19 +3,13 @@ import dotenv from "dotenv";
 dotenv.config();
 const require = createRequire(import.meta.url);
 const oracledb = require("oracledb");
-// oracledb.initOracleClient({ libDir: "C:/oracle/instantclient_19_20" });
-// oracledb.initOracleClient({ libDir: "/opt/oracle/instantclient_23_6" });
+
 oracledb.initOracleClient({ libDir: process.env.ORACLE_LIB_DIR });
 
-const dbConfig = {
-  user: "PSSAKNIT",
-  password: "PSSAKNIT_SEP2026",
-  connectString: "203.95.216.182:1557/AVT07P",
-};
 const brtdbConfig = {
-  user: "PSSAKNIT",
-  password: "PSSAKNIT_SEP2026",
-  connectString: "203.95.216.182:1557/AVT07P",
+  user: process.env.DB_USER,
+  password: process.env.DB_PASSWORD,
+  connectString: process.env.DB_CONNECT_STRING,
   poolMin: 10, // always keep 10 connections ready
   poolMax: 50, // handle 40+ users comfortably with buffer
   poolIncrement: 5, // grow by 5 at a time under load
@@ -36,26 +30,7 @@ export async function initPool() {
     process.exit(1); // stop server if DB pool fails at startup
   }
 }
-// export async function getConnection(res) {
-//   let connection;
-//   console.log("connection called");
-//   try {
-//     connection = await oracledb.getConnection({
-//       user: dbConfig.user,
-//       password: dbConfig.password,
-//       connectString: dbConfig.connectString,
-//     });
-//     return connection;
-//   } catch (err) {
-//     console.log(err, "err");
 
-//     return res.json({
-//       statusCode: 1,
-//       message: "Database Connection Failed",
-//       err,
-//     });
-//   }
-// }
 export async function getConnection() {
   if (!pool) {
     throw new Error("Pool not initialized. Call initPool() first.");
