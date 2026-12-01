@@ -15,6 +15,7 @@ import {
   packingSlipApi,
   userDetailsApi,
   finYearMasterApi,
+  QualityControlApi,
 } from "../redux";
 
 import { setupListeners } from "@reduxjs/toolkit/query";
@@ -39,7 +40,7 @@ export const store = configureStore({
     [packingSlipApi.reducerPath]: packingSlipApi.reducer,
     [userDetailsApi.reducerPath]: userDetailsApi.reducer,
     [finYearMasterApi.reducerPath]: finYearMasterApi.reducer,
-
+    [QualityControlApi.reducerPath]: QualityControlApi.reducer,
   },
 
   middleware: (getDefaultMiddleware) =>
@@ -59,6 +60,7 @@ export const store = configureStore({
       packingSlipApi.middleware,
       userDetailsApi.middleware,
       finYearMasterApi.middleware,
+      QualityControlApi.middleware,
     ]),
 });
 setupListeners(store.dispatch);
