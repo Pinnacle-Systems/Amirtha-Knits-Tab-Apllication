@@ -15,6 +15,7 @@ import {
   APPROVAL_ICON,
   REVERT_ICON,
   INSPECTION_ICON,
+  QUALITY_CONTROL_ICON,
   SUN_ICON,
   MOON_ICON,
 } from "./icons";
@@ -601,7 +602,7 @@ const NavbarHeader = ({ onLogout }) => {
     {
       name: "Quality Control",
       label: nt.qualityControl || "Quality Control",
-      icon: LOT_ICON,
+      icon: QUALITY_CONTROL_ICON,
       value:
         count ||
         new Set(

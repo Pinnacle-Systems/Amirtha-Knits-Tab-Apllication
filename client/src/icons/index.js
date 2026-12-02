@@ -29,6 +29,7 @@ import {
   faGears,
   faMagnifyingGlass,
   faDolly, // ✅ add this
+  faClipboardCheck,
 } from "@fortawesome/free-solid-svg-icons";
 
 import {
@@ -58,6 +59,7 @@ export const EMPTY_ICON = <span><FontAwesomeIcon icon={faCartPlus} /></span>;
 export const GLOBE_ICON = <span><FontAwesomeIcon icon={faGlobeAsia} /></span>;
 export const MEDICAL_USERS_ICON = <FontAwesomeIcon icon={faHouseMedicalFlag} />;
 export const INSPECTION_ICON = <FontAwesomeIcon icon={faMagnifyingGlass} />;
+export const QUALITY_CONTROL_ICON = <FontAwesomeIcon icon={faClipboardCheck} />;
 export const LOT_ICON = <FontAwesomeIcon icon={faBoxes} />;
 export const LOADING_ICON = <FontAwesomeIcon icon={faGears} />;
 export const UNLOADING_ICON = <FontAwesomeIcon icon={faDolly} />;
