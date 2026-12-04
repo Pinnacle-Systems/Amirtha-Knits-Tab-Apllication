@@ -19,6 +19,7 @@ import "./LotPreparation.css";
 import { toast } from "react-hot-toast";
 import { useGetContractorDetailQuery } from "../redux/services/LotDetailData";
 import { useLanguage } from "../Context/LanguageContext";
+import { InvalidateQualityControl } from "../redux/Dispatch/InvalidateQualityControl";
 
 // ─── Translations ─────────────────────────────────────────────────────────────
 const translations = {
@@ -220,7 +221,9 @@ const LotPreparation = () => {
         value={value}
         onChange={(e) => onChange(e.target.value)}
       >
-        <option value="">{t.select} {label}</option>
+        <option value="">
+          {t.select} {label}
+        </option>
         {options.map((item, idx) => (
           <option key={idx} value={item[valueKey]}>
             {item[valueKey]}
@@ -330,14 +333,10 @@ const LotPreparation = () => {
           <FiSearch size={48} />
         </div>
         <h3 className="empty-state-title">
-          {!hasData
-            ? t.noDataAvailable
-            : t.noLotsMatch}
+          {!hasData ? t.noDataAvailable : t.noLotsMatch}
         </h3>
         <p className="empty-state-description">
-          {!hasData
-            ? t.startByCreating
-            : t.tryAdjusting}
+          {!hasData ? t.startByCreating : t.tryAdjusting}
         </p>
         {hasActiveFilters && (
           <button className="btn btn-primary" onClick={onResetFilters}>
@@ -395,6 +394,7 @@ const LotPreparation = () => {
       }).unwrap();
 
       toast.success(t.lotMarkedCompleted, { id: loadingToast });
+      InvalidateQualityControl();
       refetch();
       closeDetailView();
     } catch (err) {
@@ -536,30 +536,52 @@ const LotPreparation = () => {
           <div className="detail-view-content">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 sm:gap-y-4">
               <div className="flex items-baseline gap-2 min-w-0">
-                <span className="font-medium text-gray-600 whitespace-nowrap flex-shrink-0 text-sm">{t.color}:</span>
-                <span className="text-gray-900 break-words text-sm">{mainItem.COLOR || "-"}</span>
+                <span className="font-medium text-gray-600 whitespace-nowrap flex-shrink-0 text-sm">
+                  {t.color}:
+                </span>
+                <span className="text-gray-900 break-words text-sm">
+                  {mainItem.COLOR || "-"}
+                </span>
               </div>
               <div className="flex items-baseline gap-2 min-w-0">
-                <span className="font-medium text-gray-600 whitespace-nowrap flex-shrink-0 text-sm">{t.fabric}:</span>
-                <span className="text-gray-900 break-words text-sm">{mainItem.FABRIC || "-"}</span>
+                <span className="font-medium text-gray-600 whitespace-nowrap flex-shrink-0 text-sm">
+                  {t.fabric}:
+                </span>
+                <span className="text-gray-900 break-words text-sm">
+                  {mainItem.FABRIC || "-"}
+                </span>
               </div>
               <div className="flex items-baseline gap-2 min-w-0">
-                <span className="font-medium text-gray-600 whitespace-nowrap flex-shrink-0 text-sm">{t.route}:</span>
-                <span className="text-gray-900 break-words text-sm">{mainItem.ROUTE || "-"}</span>
+                <span className="font-medium text-gray-600 whitespace-nowrap flex-shrink-0 text-sm">
+                  {t.route}:
+                </span>
+                <span className="text-gray-900 break-words text-sm">
+                  {mainItem.ROUTE || "-"}
+                </span>
               </div>
               <div className="flex items-baseline gap-2 min-w-0">
-                <span className="font-medium text-gray-600 whitespace-nowrap flex-shrink-0 text-sm">{t.grnNo}:</span>
-                <span className="text-gray-900 break-words text-sm">{mainItem.GRNNO || "-"}</span>
+                <span className="font-medium text-gray-600 whitespace-nowrap flex-shrink-0 text-sm">
+                  {t.grnNo}:
+                </span>
+                <span className="text-gray-900 break-words text-sm">
+                  {mainItem.GRNNO || "-"}
+                </span>
               </div>
               <div className="flex items-baseline gap-2 min-w-0">
-                <span className="font-medium text-gray-600 whitespace-nowrap flex-shrink-0 text-sm">{t.quantity}:</span>
+                <span className="font-medium text-gray-600 whitespace-nowrap flex-shrink-0 text-sm">
+                  {t.quantity}:
+                </span>
                 <span className="text-gray-900 break-words text-sm">
                   {totalQuantity ? totalQuantity.toFixed(2) : "0.00"}
                 </span>
               </div>
               <div className="flex items-baseline gap-2 min-w-0">
-                <span className="font-medium text-gray-600 whitespace-nowrap flex-shrink-0 text-sm">{t.partyDc}:</span>
-                <span className="text-gray-900 break-words text-sm">{mainItem.PARTYDC || "-"}</span>
+                <span className="font-medium text-gray-600 whitespace-nowrap flex-shrink-0 text-sm">
+                  {t.partyDc}:
+                </span>
+                <span className="text-gray-900 break-words text-sm">
+                  {mainItem.PARTYDC || "-"}
+                </span>
               </div>
             </div>
 
@@ -772,12 +794,22 @@ const LotPreparation = () => {
                   <th className="text-left px-4 py-2 min-w-[160px]">
                     {t.customer}
                   </th>
-                  <th className="text-left px-4 py-2 min-w-[160px]">{t.process}</th>
-                  <th className="text-left px-4 py-2 min-w-[160px]">{t.fabric}</th>
-                  <th className="text-left px-4 py-2 min-w-[120px]">{t.grnNo}</th>
+                  <th className="text-left px-4 py-2 min-w-[160px]">
+                    {t.process}
+                  </th>
+                  <th className="text-left px-4 py-2 min-w-[160px]">
+                    {t.fabric}
+                  </th>
+                  <th className="text-left px-4 py-2 min-w-[120px]">
+                    {t.grnNo}
+                  </th>
                   <th className="text-right px-4 py-2 w-[80px]">{t.qty}</th>
-                  <th className="text-left px-4 py-2 min-w-[120px]">{t.status}</th>
-                  <th className="text-left px-4 py-2 min-w-[100px]">{t.actions}</th>
+                  <th className="text-left px-4 py-2 min-w-[120px]">
+                    {t.status}
+                  </th>
+                  <th className="text-left px-4 py-2 min-w-[100px]">
+                    {t.actions}
+                  </th>
                 </tr>
               </thead>
               <tbody className="text-sm text-gray-800">
@@ -834,7 +866,9 @@ const LotPreparation = () => {
                             title={t.markAllCompleted}
                           >
                             <FiCheckCircle size={14} />
-                            <span className="hidden md:inline">{t.complete}</span>
+                            <span className="hidden md:inline">
+                              {t.complete}
+                            </span>
                           </button>
                         )}
                       </div>
@@ -897,7 +931,8 @@ const LotPreparation = () => {
           <div className="flex items-center justify-between sm:justify-end gap-2 flex-shrink-0">
             {filteredData.length > 0 && (
               <span className="inline-flex items-center bg-green-100 text-green-700 text-xs sm:text-sm font-semibold px-2.5 sm:px-3 py-1 rounded-2xl shadow-sm whitespace-nowrap">
-                {filteredData.length} {filteredData.length === 1 ? t.lot : t.lots}
+                {filteredData.length}{" "}
+                {filteredData.length === 1 ? t.lot : t.lots}
               </span>
             )}
 

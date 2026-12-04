@@ -603,13 +603,11 @@ const NavbarHeader = ({ onLogout }) => {
       name: "Quality Control",
       label: nt.qualityControl || "Quality Control",
       icon: QUALITY_CONTROL_ICON,
-      value:
-        count ||
-        new Set(
-          qualityControlResponse?.data?.map(
-            (item) => `${item.BATCHNO}_${item.PROCESSNAME}`,
-          ) || [],
-        ).size,
+      value: new Set(
+        qualityControlResponse?.data?.map(
+          (item) => `${item.BATCHNO}_${item.PROCESSNAME}`,
+        ) || [],
+      ).size,
       gradient: "from-cyan-500 to-blue-600",
       key: "QUALITYCONTROL",
     },

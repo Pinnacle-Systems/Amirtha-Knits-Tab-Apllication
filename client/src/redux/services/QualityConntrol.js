@@ -36,10 +36,25 @@ const QualityControlApi = createApi({
       },
       invalidatesTags: ["QualityControl"],
     }),
+    getDocId: builder.query({
+      query: ({ companyName }) => {
+        return {
+          url: `${QUALITY_CONTROL_API}/${companyName}/getDocId`,
+          method: "GET",
+          headers: {
+            "Content-type": "application/json; charset=UTF-8",
+          },
+        };
+      },
+      providesTags: ["QualityControl"],
+    }),
   }),
 });
 
-export const { useGetQualityQuery, useUpdateQualityMutation } =
-  QualityControlApi;
+export const {
+  useGetQualityQuery,
+  useUpdateQualityMutation,
+  useGetDocIdQuery,
+} = QualityControlApi;
 
 export default QualityControlApi;

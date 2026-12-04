@@ -3,6 +3,7 @@ import { useMediaQuery } from "react-responsive";
 import {
   useGetQualityQuery,
   useUpdateQualityMutation,
+  useGetDocIdQuery,
 } from "../redux/services/QualityConntrol";
 import {
   FiFilter,
@@ -19,7 +20,7 @@ import "./LotPreparation.css";
 import Swal from "sweetalert2";
 import { useLanguage } from "../Context/LanguageContext";
 import secureLocalStorage from "react-secure-storage";
-
+import { InvalidateQualityControl } from "../redux/Dispatch/InvalidateQualityControl";
 // ─── Translations ─────────────────────────────────────────────────────────────
 const translations = {
   en: {
@@ -195,6 +196,10 @@ const QualityControl = () => {
   const [selectedLot, setSelectedLot] = useState(null);
   const [showFilterModal, setShowFilterModal] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [docId, setDocId] = useState("");
+  const [docNo, setDocNo] = useState("");
+  const [docPrefix, setDocPrefix] = useState("");
+
   const filtersInitialState = {
     batchNo: "",
     customer: "",
@@ -206,12 +211,38 @@ const QualityControl = () => {
   const loggedUser = secureLocalStorage.getItem(
     sessionStorage.getItem("sessionId") + "userId",
   );
-  console.log(loggedUser, "loggedUser");
+  const selectedBranch = secureLocalStorage.getItem("selectedBranchCode");
+
+  console.log(loggedUser, selectedBranch, "loggedUser");
 
   const [filters, setFilters] = useState(filtersInitialState);
 
   const { data: apiResponse, error, isLoading, refetch } = useGetQualityQuery();
+  const { data: docData, refetch: refetchDocId } = useGetDocIdQuery(
+    { companyName: selectedBranch },
+    { skip: !selectedBranch },
+  );
 
+  useEffect(() => {
+    const dataList = docData?.data || docData; // handle if it's wrapped or not
+    if (Array.isArray(dataList) && dataList.length > 0) {
+      const docConf = dataList[0];
+      if (
+        docConf.PREFIX != null &&
+        docConf.LASTNO != null &&
+        docConf.ZEROPADDING != null
+      ) {
+        const nextNo = Number(docConf.LASTNO);
+        const paddedNo = String(nextNo).padStart(
+          Number(docConf.ZEROPADDING),
+          "0",
+        );
+        setDocId(`${docConf.PREFIX}${paddedNo}`);
+        setDocNo(paddedNo);
+        setDocPrefix(docConf.PREFIX);
+      }
+    }
+  }, [docData]);
   const [updateLot] = useUpdateQualityMutation();
   console.log(apiResponse?.data, "apiResponse");
   const filteredData =
@@ -342,13 +373,16 @@ const QualityControl = () => {
     const rejected = Number(lotData?.rejectedQty || 0);
     const totalQty = Number(lotData?.BATQTY || 0);
 
+    if (!Number.isFinite(accepted) || !Number.isFinite(rejected)) {
+      return "Please enter valid numeric quantities.";
+    }
     if (accepted < 0 || rejected < 0) {
       return "Accepted Qty and Rejected Qty cannot be negative.";
     }
     if (
-      Math.round((accepted + rejected) * 1000) > Math.round(totalQty * 1000)
+      Math.round((accepted + rejected) * 1000) !== Math.round(totalQty * 1000)
     ) {
-      return `Accepted Qty + Rejected Qty cannot exceed Quantity (${totalQty.toFixed(2)}).`;
+      return `Accepted Qty + Rejected Qty must equal Quantity (${totalQty.toFixed(2)}).`;
     }
     return null;
   };
@@ -372,10 +406,13 @@ const QualityControl = () => {
         acceptedQty: lotData?.acceptedQty,
         rejectedQty: lotData?.rejectedQty,
         loggedUser,
+        docId,
+        docPrefix,
       }).unwrap();
       console.log(lotData, "lotId");
-
+      InvalidateQualityControl();
       refetch();
+      refetchDocId();
       closeDetailView();
       Swal.fire({
         icon: "success",
