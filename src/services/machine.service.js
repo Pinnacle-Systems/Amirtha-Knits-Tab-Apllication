@@ -11,7 +11,7 @@ export async function get(req, res) {
       SELECT DISTINCT A.MACHINENAME
       FROM DTMACHINEMAST A
       JOIN DTMACHINEMASTDET B ON A.DTMACHINEMASTID = B.DTMACHINEMASTID
-      JOIN DTCOLORPROMAST C ON B.PROCESSNAME = C.DTCOLORPROMASTID
+      JOIN GTPROTAGNAME C ON B.PROCESSNAME = C.GTPROTAGNAMEID
       WHERE C.PROCESSNAME = :PROCESSNAME AND A.ACTIVE = 'T'
       ORDER BY 1
     `;
@@ -20,7 +20,11 @@ export async function get(req, res) {
 
     const resp = result.rows.map((i) => {
       const newObj = {};
-      for (let columnIndex = 0; columnIndex < result.metaData.length; columnIndex++) {
+      for (
+        let columnIndex = 0;
+        columnIndex < result.metaData.length;
+        columnIndex++
+      ) {
         const element = result.metaData[columnIndex];
         newObj[element.name] = i[columnIndex];
       }
@@ -35,4 +39,3 @@ export async function get(req, res) {
     await connection.close();
   }
 }
-
