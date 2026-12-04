@@ -58,6 +58,10 @@ const translations = {
     remarks: "Remarks",
     editDetails: "Edit Details",
     select: "Select",
+    acceptedQty: "Accepted Qty",
+    rejectedQty: "Rejected Qty",
+    save: "Save",
+    update: "Update",
     // Filter modal
     filterLots: "Filter Lots",
     filterByBatchNo: "Filter by batch no",
@@ -113,6 +117,10 @@ const translations = {
     remarks: "குறிப்புகள்",
     editDetails: "விவரங்களைத் திருத்தவும்",
     select: "தேர்ந்தெடு",
+    acceptedQty: "ஏற்கப்பட்ட அளவு",
+    rejectedQty: "நிராகரிக்கப்பட்ட அளவு",
+    save: "சேமி",
+    update: "புதுப்பி",
     filterLots: "லாட்களை வடிகட்டவும்",
     filterByBatchNo: "தொகுதி எண் மூலம் வடிகட்டவும்",
     filterByCustomer: "வாடிக்கையாளர் மூலம் வடிகட்டவும்",
@@ -165,6 +173,10 @@ const translations = {
     remarks: "टिप्पणियाँ",
     editDetails: "विवरण संपादित करें",
     select: "चुनें",
+    acceptedQty: "स्वीकृत मात्रा",
+    rejectedQty: "अस्वीकृत मात्रा",
+    save: "सहेजें",
+    update: "अपडेट करें",
     filterLots: "लॉट फ़िल्टर करें",
     filterByBatchNo: "बैच नंबर से फ़िल्टर करें",
     filterByCustomer: "ग्राहक द्वारा फ़िल्टर करें",
@@ -211,9 +223,13 @@ const QualityControl = () => {
   const loggedUser = secureLocalStorage.getItem(
     sessionStorage.getItem("sessionId") + "userId",
   );
+  const userName =
+    localStorage.getItem("userName") ||
+    sessionStorage.getItem("userName") ||
+    secureLocalStorage.getItem(
+      sessionStorage.getItem("sessionId") + "userName",
+    );
   const selectedBranch = secureLocalStorage.getItem("selectedBranchCode");
-
-  console.log(loggedUser, selectedBranch, "loggedUser");
 
   const [filters, setFilters] = useState(filtersInitialState);
 
@@ -244,7 +260,6 @@ const QualityControl = () => {
     }
   }, [docData]);
   const [updateLot] = useUpdateQualityMutation();
-  console.log(apiResponse?.data, "apiResponse");
   const filteredData =
     apiResponse?.statusCode === 0
       ? (apiResponse.data || []).filter((lot) => {
@@ -406,10 +421,10 @@ const QualityControl = () => {
         acceptedQty: lotData?.acceptedQty,
         rejectedQty: lotData?.rejectedQty,
         loggedUser,
+        userName,
         docId,
         docPrefix,
       }).unwrap();
-      console.log(lotData, "lotId");
       InvalidateQualityControl();
       refetch();
       refetchDocId();
@@ -605,7 +620,7 @@ const QualityControl = () => {
               </div>
               <div className="flex items-baseline gap-2 min-w-0">
                 <span className="font-medium text-gray-600 whitespace-nowrap flex-shrink-0 text-sm">
-                  Accepted Qty :
+                  {t.acceptedQty} :
                 </span>
                 <span className="text-gray-900 break-words text-sm">
                   <input
@@ -624,7 +639,7 @@ const QualityControl = () => {
               </div>
               <div className="flex items-baseline gap-2 min-w-0">
                 <span className="font-medium text-gray-600 whitespace-nowrap flex-shrink-0 text-sm">
-                  Rejected Qty :
+                  {t.rejectedQty} :
                 </span>
                 <span className="text-gray-900 break-words text-sm">
                   <input
@@ -662,7 +677,7 @@ const QualityControl = () => {
               onClick={() => markAsCompleted(selectedLot)}
             >
               <FiCheckCircle className="mr-2" />
-              {selectedLot?.QUALITYTAKEN === "YES" ? "Update" : "Save"}
+              {selectedLot?.QUALITYTAKEN === "YES" ? t.update : t.save}
             </button>
           </div>
         </div>

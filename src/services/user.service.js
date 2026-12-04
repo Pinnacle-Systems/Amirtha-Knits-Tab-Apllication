@@ -187,8 +187,8 @@ export async function create(req, res) {
 
     const companyInserts = companyList.map((comp) =>
       connection.execute(
-        `INSERT INTO TABUSERGRID (USERID, COMPCODE)
-     VALUES (:userId, :companyId)`,
+        `INSERT INTO TABUSERGRID (TABUSERGRIDID, USERID, COMPCODE)
+     VALUES (PSSAKNIT.TABUSERGRID_SEQ.NEXTVAL, :userId, :companyId)`,
         { userId, companyId: comp.value },
         { autoCommit: false },
       ),
@@ -377,8 +377,8 @@ export async function update(req, res) {
       // Re-insert updated company list
       for (const companyId of companyList) {
         await connection.execute(
-          `INSERT INTO TABUSERGRID (USERID, COMPCODE)
-           VALUES (:userId, :companyId)`,
+          `INSERT INTO TABUSERGRID (TABUSERGRIDID, USERID, COMPCODE)
+           VALUES (PSSAKNIT.TABUSERGRID_SEQ.NEXTVAL, :userId, :companyId)`,
           { userId, companyId: companyId.value },
           { autoCommit: false },
         );

@@ -244,7 +244,6 @@ const LotPreparation = () => {
   const { data: contractDet } = useGetContractorDetailQuery();
   const Contractor = contractDet?.data;
   const [updateLot] = useUpdateLotDetailMutation();
-  console.log(apiResponse?.data, "apiResponse");
   const filteredData =
     apiResponse?.statusCode === 0
       ? (apiResponse.data || []).filter((lot) => {
@@ -378,7 +377,6 @@ const LotPreparation = () => {
   };
 
   const markAsCompleted = async (lotData) => {
-    console.log(lotData, "lotId");
     const loadingToast = toast.loading(t.updatingLotStatus);
 
     try {
@@ -507,8 +505,8 @@ const LotPreparation = () => {
     const mainItem = Array.isArray(selectedLot) ? selectedLot[0] : selectedLot;
     const isGrouped = Array.isArray(selectedLot) && selectedLot.length > 1;
     const totalQuantity = isGrouped
-      ? selectedLot.reduce((sum, item) => sum + item.BATQTY, 0)
-      : mainItem.BATQTY;
+      ? selectedLot.reduce((sum, item) => sum + item.ACCEPTEDQTY, 0)
+      : mainItem.ACCEPTEDQTY;
     return (
       <div className="detail-view-overlay" onClick={closeDetailView}>
         <div
@@ -605,7 +603,7 @@ const LotPreparation = () => {
                           <td className="px-3 py-2">{item.GRNNO}</td>
                           <td className="px-3 py-2">{item.FABRIC}</td>
                           <td className="px-3 py-2">
-                            {item.BATQTY.toFixed(2)}
+                            {item.ACCEPTEDQTY.toFixed(2)}
                           </td>
                         </tr>
                       ))}
@@ -656,14 +654,14 @@ const LotPreparation = () => {
         acc[key] = {
           ...item,
           items: [item],
-          BATQTY: item.BATQTY,
+          ACCEPTEDQTY: item.ACCEPTEDQTY,
           FABRIC: new Set([item.FABRIC]),
           GRNNO: new Set([item.GRNNO]),
           hasIncomplete: !item.ENDT,
           PARTYDC: new Set([item.PARTYDC]),
         };
       } else {
-        acc[key].BATQTY += item.BATQTY;
+        acc[key].ACCEPTEDQTY += item.ACCEPTEDQTY;
         acc[key].FABRIC.add(item.FABRIC);
         acc[key].GRNNO.add(item.GRNNO);
         acc[key].PARTYDC.add(item.PARTYDC);
@@ -704,7 +702,7 @@ const LotPreparation = () => {
                     { label: t.color, value: item.COLOR },
                     { label: t.fabric, value: item.FABRIC },
                     { label: t.grnNo, value: item.GRNNO },
-                    { label: t.quantity, value: item.BATQTY.toFixed(2) },
+                    { label: t.quantity, value: item.ACCEPTEDQTY.toFixed(2) },
                     {
                       label: t.processName,
                       value: item.PROCESSNAME,
@@ -757,14 +755,14 @@ const LotPreparation = () => {
         acc[key] = {
           ...item,
           items: [item],
-          BATQTY: item.BATQTY,
+          ACCEPTEDQTY: item.ACCEPTEDQTY,
           FABRIC: new Set([item.FABRIC]),
           GRNNO: new Set([item.GRNNO]),
           hasIncomplete: !item.ENDT,
           PARTYDC: new Set([item.PARTYDC]),
         };
       } else {
-        acc[key].BATQTY += item.BATQTY;
+        acc[key].ACCEPTEDQTY += item.ACCEPTEDQTY;
         acc[key].FABRIC.add(item.FABRIC);
         acc[key].GRNNO.add(item.GRNNO);
         acc[key].PARTYDC.add(item.PARTYDC);
@@ -832,7 +830,7 @@ const LotPreparation = () => {
                     <td className="px-4 py-2">{item.FABRIC}</td>
                     <td className="px-4 py-2">{item.GRNNO}</td>
                     <td className="px-4 py-2 text-right">
-                      {item.BATQTY.toFixed(2)}
+                      {item.ACCEPTEDQTY.toFixed(2)}
                     </td>
                     <td className="px-4 py-2">
                       <span className={`status-badge ${getStatus(item)}`}>

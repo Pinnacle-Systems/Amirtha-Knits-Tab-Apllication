@@ -182,7 +182,7 @@ const navTranslations = {
     approval: "Approval",
     revert: "Revert",
     inspection: "Inspection",
-    QualityControl: "Quality Control",
+    qualityControl: "Quality Control",
     pieceReceipt: "Piece Receipt",
     tableLotAlloc: "Table and Lot Allocation",
     defectEntry: "Defect Entry",
@@ -218,7 +218,7 @@ const navTranslations = {
     approval: "ஒப்புதல்",
     revert: "மீட்டமைத்தல்",
     inspection: "ஆய்வு",
-    QualityControl: "Quality Control",
+    qualityControl: "தரக் கட்டுப்பாடு",
 
     pieceReceipt: "பீஸ் ரசீது",
     tableLotAlloc: "மேஜை மற்றும் லாட் ஒதுக்கீடு",
@@ -255,7 +255,7 @@ const navTranslations = {
     approval: "अनुमोदन",
     revert: "रिवर्ट",
     inspection: "निरीक्षण",
-    QualityControl: "Quality Control",
+    qualityControl: "गुणवत्ता नियंत्रण",
 
     pieceReceipt: "पीस रसीद",
     tableLotAlloc: "टेबल और लॉट आवंटन",

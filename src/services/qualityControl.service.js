@@ -44,7 +44,6 @@ export async function getDocId(req, res) {
 WHERE (A.ACTIVE='T')`;
     const finYearResult = await connection.execute(finYearSql);
     const finYear = finYearResult.rows?.[0]?.[0];
-    console.log(finYear, "finYearqualty");
 
     const sql = `
  SELECT A.*
@@ -79,10 +78,17 @@ WHERE (A.ACTIVE='T')`;
 }
 
 export async function updateLotDetail(req, res) {
-  const connection = await getConnection(res);
+  let connection;
   try {
-    const { IID, acceptedQty, rejectedQty, loggedUser, docId, docPrefix } =
-      req.body;
+    const {
+      IID,
+      acceptedQty,
+      rejectedQty,
+      loggedUser,
+      userName,
+      docId,
+      docPrefix,
+    } = req.body;
 
     if (IID === undefined || IID === null) {
       return res.status(400).json({
@@ -108,8 +114,10 @@ export async function updateLotDetail(req, res) {
       });
     }
 
+    connection = await getConnection(res);
+
     const lotCheckResult = await connection.execute(
-      `SELECT BATQTY, BATCHNO, GRNNO, FABRIC, COLOR FROM GTLOTDETAILS WHERE IID = :IID`,
+      `SELECT BATQTY, BATCHNO, GRNNO, FABRIC, COLOR, ROUTE, COMPCODE FROM GTLOTDETAILS WHERE IID = :IID`,
       { IID: Number(IID) },
     );
 
@@ -120,7 +128,8 @@ export async function updateLotDetail(req, res) {
       });
     }
 
-    const [rawBatQty, batchNo, grnNo, fabric, color] = lotCheckResult.rows[0];
+    const [rawBatQty, batchNo, grnNo, fabric, color, route, compCode] =
+      lotCheckResult.rows[0];
     const batQty = Number(rawBatQty ?? 0);
     const totalEntered = (parsedAcceptedQty ?? 0) + (parsedRejectedQty ?? 0);
 
@@ -139,16 +148,32 @@ export async function updateLotDetail(req, res) {
           QUALITYUPDATEDDATE = SYSDATE,
           QUALITYUPDATEDBY = :loggedUser
       WHERE IID = :IID
+         OR (
+           BATCHNO = :batchNo
+           AND ((:grnNo IS NULL AND GRNNO IS NULL) OR GRNNO = :grnNo)
+           AND ((:fabric IS NULL AND FABRIC IS NULL) OR FABRIC = :fabric)
+           AND ((:color IS NULL AND COLOR IS NULL) OR COLOR = :color)
+           AND ((:route IS NULL AND ROUTE IS NULL) OR ROUTE = :route)
+           AND ((:compCode IS NULL AND COMPCODE IS NULL) OR COMPCODE = :compCode)
+         )
     `;
 
     const updateParams = {
       IID: Number(IID),
+      batchNo,
+      grnNo,
+      fabric,
+      color,
+      route,
+      compCode,
       acceptedQty: parsedAcceptedQty,
       rejectedQty: parsedRejectedQty,
       loggedUser: parsedLoggedUser,
     };
 
-    const updateResult = await connection.execute(updateSql, updateParams);
+    const updateResult = await connection.execute(updateSql, updateParams, {
+      autoCommit: false,
+    });
 
     if (!updateResult.rowsAffected) {
       await connection.rollback();
@@ -160,9 +185,13 @@ export async function updateLotDetail(req, res) {
 
     const lotId = Number(IID);
     const stockUser =
-      parsedLoggedUser !== null && !Number.isNaN(parsedLoggedUser)
-        ? String(parsedLoggedUser)
-        : null;
+      userName !== undefined &&
+      userName !== null &&
+      String(userName).trim() !== ""
+        ? String(userName).trim()
+        : parsedLoggedUser !== null && !Number.isNaN(parsedLoggedUser)
+          ? String(parsedLoggedUser)
+          : null;
     let stockDocId = docId || "0";
 
     if (parsedRejectedQty !== null && parsedRejectedQty > 0) {
@@ -172,6 +201,8 @@ export async function updateLotDetail(req, res) {
         `
           UPDATE PSSAKNIT.DTFABSTKMAST
           SET QTY = :QTY,
+              STOCKQTY = :QTY,
+              AMOUNT = RATE * :QTY,
               MODIFIED_ON = SYSDATE,
               MODIFIED_BY = :MODIFIED_BY
           WHERE LOTID = :LOTID
@@ -182,6 +213,7 @@ export async function updateLotDetail(req, res) {
           MODIFIED_BY: stockUser,
           LOTID: lotId,
         },
+        { autoCommit: false },
       );
 
       if (!updateFabStkResult.rowsAffected) {
@@ -189,16 +221,16 @@ export async function updateLotDetail(req, res) {
           INSERT INTO PSSAKNIT.DTFABSTKMAST (
             DTFABSTKMASTID, LOTID,
             FINYR, COMPCODE, DOCID, DOCDATE, CUSTNAME, CUSTDCDATE, CUSTDCNO, GRNNO, GARPROCESS, FABTYPE, ORGTYPE, FABRIC, COUNTS, DIA, BIN, FABWIDTH, FABGSM, LOTNO,
-            UOM, PORM, QTY, RATE, REMARKS, LOCID, STOREID, TAXRATE, COMPNAME, PREVPROCESS, DETAILID, TRANSTYPE, COLOR, ROUTE, BIOWASH, EDGECUM, SOFTNER,
-            PRINTLOT, ORDTYPE, PROTYPE, GSM, PBUYER, CREATED_ON, CREATED_BY
+            UOM, PORM, QTY, RATE, REMARKS, LOCID, STOREID, TAXRATE, COMPNAME, PREVPROCESS, DETAILID, TRANSTYPE, COLOR,
+            ORDTYPE, PROTYPE, GSM, PBUYER, STOCKQTY, AMOUNT, ROLL, CREATED_ON, CREATED_BY
           )
           SELECT
             DTFABSTKMAST_SEQ.NEXTVAL, :LOTID,
-            C.FINYR, D.COMPCODE, :DOCID, A.DOCDATE, B.CUSTNAME2, B.CUSTDCDATE1, 0, B.GRNNO1, E.PROCESSNAME,
+            C.FINYR, D.COMPCODE, :DOCID, A.DOCDATE, B.CUSTNAME2, B.CUSTDCDATE1, B.CUSTDCNO1, B.GRNNO1, E.PROCESSNAME,
             B.FABRICTYPE1, B.ORGTYPE1, F.FABNAME, G.COUNTS, B.DIA1, B.BINNO1, B.FWIDTH1, B.FGSM1, B.LOTNO1, H.UNITNAME,
             'P', :QTY, B.RATE1, A.REMARKS, B.LOCID1, B.STOREID1, B.TAXRATE1, A.COMPNAME, B.PREVPRO1,
-            0, 'REJECTION', J.COLORNAME, B.ROUTE1, B.BIOWASH1, B.EDGECUM1, B.SOFTNER1, B.PRINTLOT1, B.OTYPE2, B.PROTYPE1, I.GSM, B.PBUYER1,
-            SYSDATE, :CREATED_BY
+            0, 'REJECTION', J.COLORNAME,
+            B.OTYPE2, B.PROTYPE1, I.GSM, B.PBUYER1, :QTY, B.RATE1 * :QTY, B.ROLLS, SYSDATE, :CREATED_BY
           FROM DTGPLANNING A
           JOIN GTBATCHCREDET B ON B.DTGPLANNINGID = A.DTGPLANNINGID
           LEFT JOIN GTFINANCIALYEAR C ON C.GTFINANCIALYEARID = A.FINYR
@@ -216,16 +248,20 @@ export async function updateLotDetail(req, res) {
             AND ROWNUM = 1
         `;
 
-        const insertFabStkResult = await connection.execute(insertFabStkSql, {
-          LOTID: lotId,
-          DOCID: stockDocId,
-          QTY: parsedRejectedQty,
-          CREATED_BY: stockUser,
-          BATCHNO: batchNo,
-          GRNNO: grnNo,
-          FABRIC: fabric,
-          COLOR: color,
-        });
+        const insertFabStkResult = await connection.execute(
+          insertFabStkSql,
+          {
+            LOTID: lotId,
+            DOCID: stockDocId,
+            QTY: parsedRejectedQty,
+            CREATED_BY: stockUser,
+            BATCHNO: batchNo,
+            GRNNO: grnNo,
+            FABRIC: fabric,
+            COLOR: color,
+          },
+          { autoCommit: false },
+        );
         console.log(
           "DTFABSTKMAST inserted rows:",
           insertFabStkResult.rowsAffected,
@@ -264,6 +300,7 @@ export async function updateLotDetail(req, res) {
         `
           UPDATE PSSAKNIT.DTPROISSSTOCK
           SET QTY = :QTY,
+              STOCKQTY = :QTY,
               MODIFIED_ON = SYSDATE,
               MODIFIED_BY = :MODIFIED_BY
           WHERE LOTID = :LOTID
@@ -274,6 +311,7 @@ export async function updateLotDetail(req, res) {
           MODIFIED_BY: stockUser,
           LOTID: lotId,
         },
+        { autoCommit: false },
       );
 
       if (!updateProIssResult.rowsAffected) {
@@ -282,7 +320,7 @@ export async function updateLotDetail(req, res) {
             DTPROISSSTOCKID, LOTID,
             FINYEAR, COMPCODE, DOCID, DOCDATE, CUSTNAME, CUSTDCDATE, CUSTDCNO, GRNNO, GARPROCESS, FABTYPE, ORGTYPE, FABRIC, COUNTS, DIA, BIN, FWIDTH, FGSM, LOTNO,
             UOM, PORM, QTY, RATE, REMARKS, LOCID, STOREID, TAXRATE, COMPNAME, DETAILID, TRANSTYPE, COLOR, ROUTE, BIOWASH, EDGECUM, SOFTNER,
-            PRINTLOT, ORDERTYPE, PROTYPE, GSM, PBUYER, BATCHNO, RACKNO, CREATED_ON, CREATED_BY
+            PRINTLOT, ORDERTYPE, PROTYPE, GSM, PBUYER, BATCHNO, RACKNO, STOCKQTY, CREATED_ON, CREATED_BY
           )
           SELECT
             DTPROISSSTOCK_SEQ.NEXTVAL, :LOTID,
@@ -290,7 +328,7 @@ export async function updateLotDetail(req, res) {
             B.FABRICTYPE1, B.ORGTYPE1, F.FABNAME, G.COUNTS, B.DIA1, B.BINNO1, B.FWIDTH1, B.FGSM1, B.LOTNO1, H.UNITNAME,
             'M', :QTY, B.RATE1, A.REMARKS, B.LOCID1, B.STOREID1, B.TAXRATE1, A.COMPNAME,
             0, 'REJECTION', J.COLORNAME, B.ROUTE1, B.BIOWASH1, B.EDGECUM1, B.SOFTNER1, B.PRINTLOT1, B.OTYPE2, B.PROTYPE1, I.GSM, B.PBUYER1, A.DOCID, B.RACKNO1,
-            SYSDATE, :CREATED_BY
+            :QTY, SYSDATE, :CREATED_BY
           FROM DTGPLANNING A
           JOIN GTBATCHCREDET B ON B.DTGPLANNINGID = A.DTGPLANNINGID
           LEFT JOIN GTFINANCIALYEAR C ON C.GTFINANCIALYEARID = A.FINYR
@@ -308,16 +346,20 @@ export async function updateLotDetail(req, res) {
             AND ROWNUM = 1
         `;
 
-        const insertProIssResult = await connection.execute(insertProIssSql, {
-          LOTID: lotId,
-          DOCID: stockDocId,
-          QTY: -parsedRejectedQty,
-          CREATED_BY: stockUser,
-          BATCHNO: batchNo,
-          GRNNO: grnNo,
-          FABRIC: fabric,
-          COLOR: color,
-        });
+        const insertProIssResult = await connection.execute(
+          insertProIssSql,
+          {
+            LOTID: lotId,
+            DOCID: stockDocId,
+            QTY: -parsedRejectedQty,
+            CREATED_BY: stockUser,
+            BATCHNO: batchNo,
+            GRNNO: grnNo,
+            FABRIC: fabric,
+            COLOR: color,
+          },
+          { autoCommit: false },
+        );
         console.log(
           "DTPROISSSTOCK inserted rows:",
           insertProIssResult.rowsAffected,
@@ -347,6 +389,7 @@ export async function updateLotDetail(req, res) {
               AND PREFIX = :PREFIX
           `,
           { PREFIX: docPrefix },
+          { autoCommit: false },
         );
       }
     } else {
@@ -357,6 +400,7 @@ export async function updateLotDetail(req, res) {
             AND TRANSTYPE = 'REJECTION'
         `,
         { LOTID: lotId },
+        { autoCommit: false },
       );
       console.log(
         "DTFABSTKMAST deleted rows:",
@@ -370,6 +414,7 @@ export async function updateLotDetail(req, res) {
             AND TRANSTYPE = 'REJECTION'
         `,
         { LOTID: lotId },
+        { autoCommit: false },
       );
       console.log(
         "DTPROISSSTOCK deleted rows:",
@@ -385,9 +430,21 @@ export async function updateLotDetail(req, res) {
     });
   } catch (err) {
     console.error("Error updating quality control detail:", err);
-    if (connection) await connection.rollback();
+    if (connection) {
+      try {
+        await connection.rollback();
+      } catch (rbErr) {
+        console.error("Error rolling back quality control transaction:", rbErr);
+      }
+    }
     res.status(500).json({ error: "Internal Server Error" });
   } finally {
-    if (connection) await connection.close();
+    if (connection) {
+      try {
+        await connection.close();
+      } catch (closeErr) {
+        console.error("Error closing connection:", closeErr);
+      }
+    }
   }
 }
