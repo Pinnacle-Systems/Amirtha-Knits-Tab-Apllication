@@ -41,7 +41,7 @@ export async function getDocId(req, res) {
     const { companyName } = req.params;
     connection = await getConnection();
     const finYearSql = `SELECT A.FINYR FROM GTFINANCIALYEAR A
-WHERE (A.ACTIVE='T')`;
+WHERE (A.ACTIVE='T' AND A.CURRENTFINYR='T')`;
     const finYearResult = await connection.execute(finYearSql);
     const finYear = finYearResult.rows?.[0]?.[0];
 
