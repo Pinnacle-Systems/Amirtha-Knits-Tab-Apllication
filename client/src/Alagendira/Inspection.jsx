@@ -1,11 +1,11 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { useMediaQuery } from 'react-responsive';
+import React, { useState, useEffect, useMemo, useCallback } from "react";
+import { useMediaQuery } from "react-responsive";
 import {
   useGetInspectionDetailQuery,
   useUpdateInspectionDetailMutation,
   useGetContractorDetailQuery,
-  useGetMachineDetailQuery
-} from '../redux/services/LotDetailData';
+  useGetMachineDetailQuery,
+} from "../redux/services/LotDetailData";
 import {
   FiFilter,
   FiRefreshCw,
@@ -14,27 +14,188 @@ import {
   FiCheckCircle,
   FiEye,
   FiSearch,
-} from 'react-icons/fi';
-import { MdTableChart, MdGridView } from 'react-icons/md';
-import { BsCheckCircleFill } from 'react-icons/bs';
-import { toast } from 'react-hot-toast';
-import './LotPreparation.css';
-import InspectButton from './InspectionButton';
-import DateTimeInputExample from './utils';
+} from "react-icons/fi";
+import { MdTableChart, MdGridView } from "react-icons/md";
+import { BsCheckCircleFill } from "react-icons/bs";
+import { toast } from "react-hot-toast";
+import "./LotPreparation.css";
+import InspectButton from "./InspectionButton";
+import DateTimeInputExample from "./utils";
+import { useLanguage } from "../Context/LanguageContext";
 
+const translations = {
+  en: {
+    selectPrefix: "Select",
+    noPrefix: "No",
+    loadingData: "Loading loading data...",
+    errorLoadingData: "Error loading data",
+    unknownError: "Unknown error occurred",
+    retry: "Retry",
+    dataFormatError: "Data Format Error",
+    unexpectedStatus: "Received unexpected status code:",
+    updatingLotStatus: "Updating lot status...",
+    lotMarkedCompleted: "Lot marked as completed!",
+    failedUpdateLot: "Failed to update lot. ",
+    filterLots: "Filter Lots",
+    batchNo: "Batch No",
+    customer: "Customer",
+    fabric: "Fabric",
+    filterByBatchNo: "Filter by batch no",
+    filterByCustomer: "Filter by customer",
+    filterByFabric: "Filter by fabric",
+    resetFilters: "Reset Filters",
+    applyFilters: "Apply Filters",
+    groupInformation: "Group Information",
+    totalQuantity: "Total Quantity:",
+    fabrics: "Fabrics:",
+    grnNumbers: "GRN Numbers:",
+    color: "Color",
+    grnNo: "GRN No",
+    quantity: "Quantity",
+    processName: "Process Name",
+    partyDc: "Party Dc",
+    machine: "Machine",
+    contractor: "Contractor",
+    allItemsInBatch: "All Items in This Batch",
+    viewDetails: "View details",
+    process: "Process",
+    qty: "Qty",
+    status: "Status",
+    actions: "Actions",
+    completed: "Completed",
+    inProgress: "In Progress",
+    noLoadingData: "No Loading data available",
+    noMatchingLots: "No lots match your search or filters",
+    startCreatingLoading: "Start by creating a new Loading entry",
+    adjustSearchFilters: "Try adjusting your search or filters",
+    clearFilters: "Clear Filters",
+    searchLots: "Search lots...",
+    lotSingular: "lot",
+    lotPlural: "lots",
+    refreshData: "Refresh Data",
+    tableView: "Table View",
+    cardView: "Card View",
+  },
+  ta: {
+    selectPrefix: "தேர்ந்தெடுக்கவும்",
+    noPrefix: "இல்லை",
+    loadingData: "லோடிங் தரவு ஏற்றப்படுகிறது...",
+    errorLoadingData: "தரவை ஏற்றுவதில் பிழை",
+    unknownError: "தெரியாத பிழை ஏற்பட்டது",
+    retry: "மீண்டும் முயற்சிக்கவும்",
+    dataFormatError: "தரவு வடிவமைப்பு பிழை",
+    unexpectedStatus: "எதிர்பாராத நிலைக் குறியீடு:",
+    updatingLotStatus: "லாட் நிலை புதுப்பிக்கப்படுகிறது...",
+    lotMarkedCompleted: "லாட் முடிந்ததாக குறிக்கப்பட்டது!",
+    failedUpdateLot: "லாட்டைப் புதுப்பிக்க முடியவில்லை. ",
+    filterLots: "லாட்களை வடிகட்டுக",
+    batchNo: "பேட்ச் எண்",
+    customer: "வாடிக்கையாளர்",
+    fabric: "துணி",
+    filterByBatchNo: "பேட்ச் எண் மூலம் வடிகட்டுக",
+    filterByCustomer: "வாடிக்கையாளர் மூலம் வடிகட்டுக",
+    filterByFabric: "துணி மூலம் வடிகட்டுக",
+    resetFilters: "வடிப்பான்களை மீட்டமை",
+    applyFilters: "வடிப்பான்களைப் பயன்படுத்து",
+    groupInformation: "குழு தகவல்",
+    totalQuantity: "மொத்த அளவு:",
+    fabrics: "துணிகள்:",
+    grnNumbers: "GRN எண்கள்:",
+    color: "நிறம்",
+    grnNo: "GRN எண்",
+    quantity: "அளவு",
+    processName: "செயல்முறை பெயர்",
+    partyDc: "பார்ட்டி DC",
+    machine: "இயந்திரம்",
+    contractor: "ஒப்பந்ததாரர்",
+    allItemsInBatch: "இந்த பேட்சில் உள்ள அனைத்து பொருட்களும்",
+    viewDetails: "விவரங்களைப் பார்",
+    process: "செயல்முறை",
+    qty: "அளவு",
+    status: "நிலை",
+    actions: "செயல்கள்",
+    completed: "முடிந்தது",
+    inProgress: "நடைபெறுகிறது",
+    noLoadingData: "லோடிங் தரவு இல்லை",
+    noMatchingLots:
+      "உங்கள் தேடல் அல்லது வடிப்பான்களுக்கு பொருந்தும் லாட்கள் இல்லை",
+    startCreatingLoading: "புதிய லோடிங் பதிவை உருவாக்குவதன் மூலம் தொடங்கவும்",
+    adjustSearchFilters:
+      "உங்கள் தேடல் அல்லது வடிப்பான்களை மாற்றி முயற்சிக்கவும்",
+    clearFilters: "வடிப்பான்களை அழி",
+    searchLots: "லாட்களைத் தேடு...",
+    lotSingular: "லாட்",
+    lotPlural: "லாட்கள்",
+    refreshData: "தரவைப் புதுப்பி",
+    tableView: "அட்டவணை காட்சி",
+    cardView: "அட்டை காட்சி",
+  },
+  hi: {
+    selectPrefix: "चुनें",
+    noPrefix: "कोई नहीं",
+    loadingData: "लोडिंग डेटा लोड हो रहा है...",
+    errorLoadingData: "डेटा लोड करने में त्रुटि",
+    unknownError: "अज्ञात त्रुटि हुई",
+    retry: "पुनः प्रयास करें",
+    dataFormatError: "डेटा प्रारूप त्रुटि",
+    unexpectedStatus: "अप्रत्याशित स्थिति कोड प्राप्त हुआ:",
+    updatingLotStatus: "लॉट स्थिति अपडेट हो रही है...",
+    lotMarkedCompleted: "लॉट पूर्ण के रूप में चिह्नित!",
+    failedUpdateLot: "लॉट अपडेट करने में विफल। ",
+    filterLots: "लॉट फ़िल्टर करें",
+    batchNo: "बैच नं.",
+    customer: "ग्राहक",
+    fabric: "फ़ैब्रिक",
+    filterByBatchNo: "बैच नं. से फ़िल्टर करें",
+    filterByCustomer: "ग्राहक से फ़िल्टर करें",
+    filterByFabric: "फ़ैब्रिक से फ़िल्टर करें",
+    resetFilters: "फ़िल्टर रीसेट करें",
+    applyFilters: "फ़िल्टर लागू करें",
+    groupInformation: "समूह जानकारी",
+    totalQuantity: "कुल मात्रा:",
+    fabrics: "फ़ैब्रिक:",
+    grnNumbers: "GRN नंबर:",
+    color: "रंग",
+    grnNo: "GRN नं.",
+    quantity: "मात्रा",
+    processName: "प्रक्रिया का नाम",
+    partyDc: "पार्टी DC",
+    machine: "मशीन",
+    contractor: "ठेकेदार",
+    allItemsInBatch: "इस बैच के सभी आइटम",
+    viewDetails: "विवरण देखें",
+    process: "प्रक्रिया",
+    qty: "मात्रा",
+    status: "स्थिति",
+    actions: "कार्रवाई",
+    completed: "पूर्ण",
+    inProgress: "प्रगति पर",
+    noLoadingData: "कोई लोडिंग डेटा उपलब्ध नहीं",
+    noMatchingLots: "आपकी खोज या फ़िल्टर से कोई लॉट मेल नहीं खाता",
+    startCreatingLoading: "नई लोडिंग प्रविष्टि बनाकर शुरू करें",
+    adjustSearchFilters: "अपनी खोज या फ़िल्टर बदलकर प्रयास करें",
+    clearFilters: "फ़िल्टर साफ़ करें",
+    searchLots: "लॉट खोजें...",
+    lotSingular: "लॉट",
+    lotPlural: "लॉट",
+    refreshData: "डेटा रीफ़्रेश करें",
+    tableView: "तालिका दृश्य",
+    cardView: "कार्ड दृश्य",
+  },
+};
 
 const FILTERS_INITIAL_STATE = {
-  batchNo: '',
-  customer: '',
-  fabric: '',
-  dateFrom: '',
-  dateTo: '',
-  status: ''
+  batchNo: "",
+  customer: "",
+  fabric: "",
+  dateFrom: "",
+  dateTo: "",
+  status: "",
 };
 
 const StatusIndicator = ({ status }) => (
   <div className={`status-indicator ${status}`}>
-    {status === 'completed' ? (
+    {status === "completed" ? (
       <BsCheckCircleFill size={12} />
     ) : (
       <div className="pending-dot" />
@@ -42,14 +203,21 @@ const StatusIndicator = ({ status }) => (
   </div>
 );
 
-
 const InfoItem = ({ label, value }) => (
   <div className="flex flex-col">
     <span className="text-sm text-gray-600">{label}</span>
-    <span className="font-medium text-gray-800">{value || '-'}</span>
+    <span className="font-medium text-gray-800">{value || "-"}</span>
   </div>
 );
-const DropdownField = ({ label, value, options = [], valueKey, onChange, disabled }) => (
+const DropdownField = ({
+  label,
+  value,
+  options = [],
+  valueKey,
+  onChange,
+  disabled,
+  t,
+}) => (
   <div className="flex flex-col">
     <label className="text-sm text-gray-600 mb-1">{label}</label>
     <select
@@ -58,7 +226,9 @@ const DropdownField = ({ label, value, options = [], valueKey, onChange, disable
       onChange={(e) => onChange(e.target.value)}
       disabled={disabled}
     >
-      <option value="">Select {label}</option>
+      <option value="">
+        {t.selectPrefix} {label}
+      </option>
       {options.map((item, idx) => (
         <option key={idx} value={item[valueKey]}>
           {item[valueKey]}
@@ -67,49 +237,52 @@ const DropdownField = ({ label, value, options = [], valueKey, onChange, disable
     </select>
   </div>
 );
-const LoadingState = () => (
+const LoadingState = ({ t }) => (
   <div className="loading-container">
     <div className="loading-spinner"></div>
-    <p className="loading-text">Loading loading data...</p>
+    <p className="loading-text">{t.loadingData}</p>
   </div>
 );
 
-const ErrorState = ({ error, onRetry }) => (
+const ErrorState = ({ error, onRetry, t }) => (
   <div className="error-container">
     <div className="error-card">
-      <h3 className="error-title">Error loading data</h3>
-      <p className="error-message">{error?.message || 'Unknown error occurred'}</p>
+      <h3 className="error-title">{t.errorLoadingData}</h3>
+      <p className="error-message">{error?.message || t.unknownError}</p>
       <button onClick={onRetry} className="btn btn-primary">
-        <FiRefreshCw className="mr-2" /> Retry
+        <FiRefreshCw className="mr-2" /> {t.retry}
       </button>
     </div>
   </div>
 );
 
-const DataFormatError = ({ statusCode, onRetry }) => (
+const DataFormatError = ({ statusCode, onRetry, t }) => (
   <div className="error-container">
     <div className="error-card">
-      <h3 className="error-title">Data Format Error</h3>
-      <p className="error-message">Received unexpected status code: {statusCode}</p>
+      <h3 className="error-title">{t.dataFormatError}</h3>
+      <p className="error-message">
+        {t.unexpectedStatus} {statusCode}
+      </p>
       <button onClick={onRetry} className="btn btn-primary">
-        <FiRefreshCw className="mr-2" /> Retry
+        <FiRefreshCw className="mr-2" /> {t.retry}
       </button>
     </div>
   </div>
 );
 
 const Inspection = () => {
+  const { lang } = useLanguage();
+  const t = translations[lang] ?? translations.en;
   const isMobile = useMediaQuery({ maxWidth: 768 });
-  const [viewMode, setViewMode] = useState(isMobile ? 'cards' : 'table');
+  const [viewMode, setViewMode] = useState(isMobile ? "cards" : "table");
   const [selectedLot, setSelectedLot] = useState(null);
   const [showFilterModal, setShowFilterModal] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedMachine, setSelectedMachine] = useState('');
-  const [selectedContractor, setSelectedContractor] = useState('');
-  const [selectedUnContractor, setSelectedUnContractor] = useState('');
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedMachine, setSelectedMachine] = useState("");
+  const [selectedContractor, setSelectedContractor] = useState("");
+  const [selectedUnContractor, setSelectedUnContractor] = useState("");
 
-  const [currentDateTime, setCurrentDateTime] = useState('');
-  console.log(selectedLot, "selectedLot")
+  const [currentDateTime, setCurrentDateTime] = useState("");
 
   const [filters, setFilters] = useState(FILTERS_INITIAL_STATE);
 
@@ -117,31 +290,29 @@ const Inspection = () => {
     data: apiResponse,
     error,
     isLoading,
-    refetch
+    refetch,
   } = useGetInspectionDetailQuery();
 
   const [updateLot] = useUpdateInspectionDetailMutation();
 
   const { data: ContractorData } = useGetContractorDetailQuery();
 
-  const {
-    data: MachineData,
-    refetch: refetchMachine
-  } = useGetMachineDetailQuery(
-    { params: { PROCESSNAME: selectedLot?.PROCESSNAME } },
-    { skip: !selectedLot?.PROCESSNAME }
-  );
+  const { data: MachineData, refetch: refetchMachine } =
+    useGetMachineDetailQuery(
+      { params: { PROCESSNAME: selectedLot?.PROCESSNAME } },
+      { skip: !selectedLot?.PROCESSNAME },
+    );
 
   const machineDet = MachineData?.data || [];
   const contractDet = ContractorData?.data || [];
   const hasDataError = !isLoading && !error && apiResponse?.statusCode !== 0;
-  const hasActiveFilters = useMemo(() =>
-    Object.values(filters).some(val => val !== '') || searchQuery,
-    [filters, searchQuery]
+  const hasActiveFilters = useMemo(
+    () => Object.values(filters).some((val) => val !== "") || searchQuery,
+    [filters, searchQuery],
   );
 
   useEffect(() => {
-    setViewMode(isMobile ? 'cards' : 'table');
+    setViewMode(isMobile ? "cards" : "table");
   }, [isMobile]);
 
   useEffect(() => {
@@ -151,7 +322,7 @@ const Inspection = () => {
   }, [selectedLot, refetchMachine]);
 
   const getStatus = useCallback((lot) => {
-    return lot.ENDT ? 'completed' : 'pending';
+    return lot.ENDT ? "completed" : "pending";
   }, []);
 
   const handleSearchChange = (e) => {
@@ -161,22 +332,20 @@ const Inspection = () => {
     <div className="flex flex-col">
       <label className="text-sm text-gray-600 mb-1">{label}</label>
       <div className="border p-2 rounded bg-gray-100 text-sm text-gray-700">
-        {value || `No ${label}`}
+        {value || `${t.noPrefix} ${label}`}
       </div>
     </div>
   );
 
   const handleFilterChange = (e) => {
     const { name, value } = e.target;
-    setFilters(prev => ({ ...prev, [name]: value }));
+    setFilters((prev) => ({ ...prev, [name]: value }));
   };
 
   const resetFilters = () => {
     setFilters(FILTERS_INITIAL_STATE);
-    setSearchQuery('');
+    setSearchQuery("");
   };
-
-  console.log(selectedLot, "selectedLot")
 
   const applyFilters = () => {
     setShowFilterModal(false);
@@ -188,52 +357,68 @@ const Inspection = () => {
 
   const closeDetailView = useCallback(() => {
     setSelectedLot(null);
-    setSelectedMachine('');
-    setSelectedContractor('');
-    setSelectedUnContractor('')
+    setSelectedMachine("");
+    setSelectedContractor("");
+    setSelectedUnContractor("");
   }, []);
 
   const markAsCompleted = async (lotData) => {
-    const loadingToast = toast.loading('Updating lot status...');
+    const loadingToast = toast.loading(t.updatingLotStatus);
     try {
       const payload = {
         STDTIME: new Date(currentDateTime).toISOString(),
-        STATUS: 'INSPECTION'
+        STATUS: "INSPECTION",
       };
 
-      console.log('Submitting payload:', payload);
+      console.log("Submitting payload:", payload);
 
-      await updateLot({ ...lotData, id: lotData.IID, PROCESSNAME: lotData.PROCESSNAME, payload }).unwrap();
-      toast.success('Lot marked as completed!', { id: loadingToast });
+      await updateLot({
+        ...lotData,
+        id: lotData.IID,
+        PROCESSNAME: lotData.PROCESSNAME,
+        payload,
+      }).unwrap();
+      toast.success(t.lotMarkedCompleted, { id: loadingToast });
       refetch();
       closeDetailView();
     } catch (err) {
-      toast.error('Failed to update lot. ' + (err.data?.message || ''), { id: loadingToast });
-      console.error('Failed to update lot:', err);
+      toast.error(t.failedUpdateLot + (err.data?.message || ""), {
+        id: loadingToast,
+      });
+      console.error("Failed to update lot:", err);
     }
   };
   const formatDate = useCallback((dateString) => {
-    if (!dateString) return '-';
+    if (!dateString) return "-";
     const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+    return date.toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+    });
   }, []);
   const filteredData = useMemo(() => {
     if (apiResponse?.statusCode !== 0) return [];
 
-    return (apiResponse.data || []).filter(lot => {
-      const matchesSearch = !searchQuery ||
+    return (apiResponse.data || []).filter((lot) => {
+      const matchesSearch =
+        !searchQuery ||
         lot.BATCHNO.toLowerCase().includes(searchQuery.toLowerCase()) ||
         lot.CUSTNAME.toLowerCase().includes(searchQuery.toLowerCase()) ||
         lot.FABRIC.toLowerCase().includes(searchQuery.toLowerCase());
 
-      const batchNoMatch = !filters.batchNo ||
+      const batchNoMatch =
+        !filters.batchNo ||
         lot.BATCHNO.toLowerCase().includes(filters.batchNo.toLowerCase());
-      const customerMatch = !filters.customer ||
+      const customerMatch =
+        !filters.customer ||
         lot.CUSTNAME.toLowerCase().includes(filters.customer.toLowerCase());
-      const fabricMatch = !filters.fabric ||
+      const fabricMatch =
+        !filters.fabric ||
         lot.FABRIC.toLowerCase().includes(filters.fabric.toLowerCase());
-      const statusMatch = !filters.status ||
-        (filters.status === 'completed' ? lot.ENDT : !lot.ENDT);
+      const statusMatch =
+        !filters.status ||
+        (filters.status === "completed" ? lot.ENDT : !lot.ENDT);
 
       let dateMatch = true;
       if (filters.dateFrom) {
@@ -247,25 +432,43 @@ const Inspection = () => {
         dateMatch = dateMatch && endDate <= toDate;
       }
 
-      return matchesSearch && batchNoMatch && customerMatch && fabricMatch && dateMatch && statusMatch;
+      return (
+        matchesSearch &&
+        batchNoMatch &&
+        customerMatch &&
+        fabricMatch &&
+        dateMatch &&
+        statusMatch
+      );
     });
   }, [apiResponse, searchQuery, filters]);
 
   const renderFilterModal = () => (
     <div className="modal-overlay" onClick={() => setShowFilterModal(false)}>
-      <div className="filter-modal" onClick={e => e.stopPropagation()}>
+      <div className="filter-modal" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
-          <h3 className="modal-title">Filter Lots</h3>
-          <button className="bg-red-600 rounded-full text-white p-1" onClick={() => setShowFilterModal(false)}>
+          <h3 className="modal-title">{t.filterLots}</h3>
+          <button
+            className="bg-red-600 rounded-full text-white p-1"
+            onClick={() => setShowFilterModal(false)}
+          >
             <FiX size={20} />
           </button>
         </div>
         <div className="modal-content">
-          {Object.entries({
-            batchNo: 'Batch No',
-            customer: 'Customer',
-            fabric: 'Fabric'
-          }).map(([key, label]) => (
+          {[
+            {
+              key: "batchNo",
+              label: t.batchNo,
+              placeholder: t.filterByBatchNo,
+            },
+            {
+              key: "customer",
+              label: t.customer,
+              placeholder: t.filterByCustomer,
+            },
+            { key: "fabric", label: t.fabric, placeholder: t.filterByFabric },
+          ].map(({ key, label, placeholder }) => (
             <div key={key} className="filter-group">
               <label className="filter-label">{label}</label>
               <input
@@ -273,7 +476,7 @@ const Inspection = () => {
                 name={key}
                 value={filters[key]}
                 onChange={handleFilterChange}
-                placeholder={`Filter by ${label.toLowerCase()}`}
+                placeholder={placeholder}
                 className="filter-input"
               />
             </div>
@@ -281,23 +484,30 @@ const Inspection = () => {
         </div>
         <div className="modal-actions">
           <button className="btn btn-outline" onClick={resetFilters}>
-            Reset Filters
+            {t.resetFilters}
           </button>
           <button className="btn btn-primary" onClick={applyFilters}>
-            Apply Filters
+            {t.applyFilters}
           </button>
         </div>
       </div>
     </div>
   );
-  console.log(selectedLot, "selectedLot")
 
   const renderDetailView = () => {
     const mainItem = Array.isArray(selectedLot) ? selectedLot[0] : selectedLot;
     const isGrouped = Array.isArray(selectedLot) && selectedLot.length > 1;
-    const totalQuantity = isGrouped ? selectedLot.reduce((sum, item) => sum + item.BATQTY, 0) : mainItem.BATQTY;
+    const totalQuantity = isGrouped
+      ? selectedLot.reduce(
+          (sum, item) => sum + (item.ACCEPTEDQTY ?? item.BATQTY),
+          0,
+        )
+      : (mainItem.ACCEPTEDQTY ?? mainItem.BATQTY);
     return (
-      <div className="fixed inset-0 bg-black bg-opacity-40 z-50 flex justify-center items-start py-20 px-4 overflow-y-auto" onClick={closeDetailView}>
+      <div
+        className="fixed inset-0 bg-black bg-opacity-40 z-50 flex justify-center items-start py-20 px-4 overflow-y-auto"
+        onClick={closeDetailView}
+      >
         <div
           className="bg-white rounded-xl shadow-xl w-full max-w-4xl max-h-[calc(100vh-2rem)] flex flex-col"
           onClick={(e) => e.stopPropagation()}
@@ -307,32 +517,45 @@ const Inspection = () => {
             <div className="flex items-center gap-3 min-w-0">
               <StatusIndicator status={getStatus(mainItem)} />
               <div className="truncate">
-                <h3 className="text-lg font-semibold text-gray-800 truncate">{mainItem.BATCHNO}</h3>
-                <p className="text-sm text-gray-500 truncate">{mainItem.CUSTNAME}</p>
+                <h3 className="text-lg font-semibold text-gray-800 truncate">
+                  {mainItem.BATCHNO}
+                </h3>
+                <p className="text-sm text-gray-500 truncate">
+                  {mainItem.CUSTNAME}
+                </p>
               </div>
             </div>
-            <button className="text-gray-500 hover:text-red-500 flex-shrink-0" onClick={closeDetailView}>
+            <button
+              className="text-gray-500 hover:text-red-500 flex-shrink-0"
+              onClick={closeDetailView}
+            >
               <FiX size={24} />
             </button>
           </div>
           {isGrouped && (
             <div className="bg-blue-50 p-3 rounded-md border border-blue-100">
-              <h4 className="text-sm font-medium text-blue-800 mb-2">Group Information</h4>
+              <h4 className="text-sm font-medium text-blue-800 mb-2">
+                {t.groupInformation}
+              </h4>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-sm">
                 <div>
-                  <span className="text-gray-600">Total Quantity:</span>
+                  <span className="text-gray-600">{t.totalQuantity}</span>
                   <span className="ml-1 font-medium">{totalQuantity}</span>
                 </div>
                 <div>
-                  <span className="text-gray-600">Fabrics:</span>
+                  <span className="text-gray-600">{t.fabrics}</span>
                   <span className="ml-1 font-medium">
-                    {[...new Set(selectedLot.map(item => item.FABRIC))].join(', ')}
+                    {[...new Set(selectedLot.map((item) => item.FABRIC))].join(
+                      ", ",
+                    )}
                   </span>
                 </div>
                 <div>
-                  <span className="text-gray-600">GRN Numbers:</span>
+                  <span className="text-gray-600">{t.grnNumbers}</span>
                   <span className="ml-1 font-medium">
-                    {[...new Set(selectedLot.map(item => item.GRNNO))].join(', ')}
+                    {[...new Set(selectedLot.map((item) => item.GRNNO))].join(
+                      ", ",
+                    )}
                   </span>
                 </div>
               </div>
@@ -342,17 +565,23 @@ const Inspection = () => {
           {/* Body - scrollable content */}
           <div className="flex-1 overflow-y-auto p-4 space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <InfoItem label="Color" value={mainItem.COLOR} />
-              <InfoItem label="Fabric" value={mainItem.FABRIC} />
-              <InfoItem label="GRN No" value={mainItem.GRNNO} />
-              <InfoItem label="Quantity" value={mainItem.BATQTY} />
-              <InfoItem label="Process Name" value={mainItem.PROCESSNAME} />
-              <InfoItem label="Party Dc" value={mainItem.PARTYDC} />
+              <InfoItem label={t.color} value={mainItem.COLOR} />
+              <InfoItem label={t.fabric} value={mainItem.FABRIC} />
+              <InfoItem label={t.grnNo} value={mainItem.GRNNO} />
+              <InfoItem
+                label={t.quantity}
+                value={mainItem.ACCEPTEDQTY ?? mainItem.BATQTY}
+              />
+              <InfoItem label={t.processName} value={mainItem.PROCESSNAME} />
+              <InfoItem label={t.partyDc} value={mainItem.PARTYDC} />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-              <ReadonlyField label="Machine" value={mainItem?.MACHINE} />
-              <ReadonlyField label="Contractor" value={mainItem?.CONTRACTOR} />
+              <ReadonlyField label={t.machine} value={mainItem?.MACHINE} />
+              <ReadonlyField
+                label={t.contractor}
+                value={mainItem?.CONTRACTOR}
+              />
               <DateTimeInputExample
                 setCurrentDateTime={setCurrentDateTime}
                 currentDateTime={currentDateTime}
@@ -362,14 +591,16 @@ const Inspection = () => {
 
           {isGrouped && (
             <div className="mt-4">
-              <h4 className="text-sm font-medium text-gray-700 mb-2">All Items in This Batch</h4>
+              <h4 className="text-sm font-medium text-gray-700 mb-2">
+                {t.allItemsInBatch}
+              </h4>
               <div className="overflow-x-auto">
                 <table className="min-w-full divide-y divide-gray-200 text-sm">
                   <thead className="bg-gray-50">
                     <tr>
-                      <th className="px-3 py-2 text-left">GRN No</th>
-                      <th className="px-3 py-2 text-left">Fabric</th>
-                      <th className="px-3 py-2 text-left">Quantity</th>
+                      <th className="px-3 py-2 text-left">{t.grnNo}</th>
+                      <th className="px-3 py-2 text-left">{t.fabric}</th>
+                      <th className="px-3 py-2 text-left">{t.quantity}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-gray-200">
@@ -377,7 +608,9 @@ const Inspection = () => {
                       <tr key={index} className="hover:bg-gray-50">
                         <td className="px-3 py-2">{item.GRNNO}</td>
                         <td className="px-3 py-2">{item.FABRIC}</td>
-                        <td className="px-3 py-2">{item.BATQTY}</td>
+                        <td className="px-3 py-2">
+                          {item.ACCEPTEDQTY ?? item.BATQTY}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -394,8 +627,8 @@ const Inspection = () => {
           </div>
         </div>
       </div>
-    )
-  }
+    );
+  };
 
   const renderCardsView = () => {
     const groupedData = filteredData.reduce((acc, item) => {
@@ -405,11 +638,13 @@ const Inspection = () => {
           ...item,
           items: [item],
           BATQTY: item.BATQTY,
+          ACCEPTEDQTY: item.ACCEPTEDQTY ?? item.BATQTY,
           FABRIC: new Set([item.FABRIC]),
           GRNNO: new Set([item.GRNNO]),
         };
       } else {
         acc[key].BATQTY += item.BATQTY;
+        acc[key].ACCEPTEDQTY += item.ACCEPTEDQTY ?? item.BATQTY;
         acc[key].FABRIC.add(item.FABRIC);
         acc[key].GRNNO.add(item.GRNNO);
         acc[key].items.push(item);
@@ -417,10 +652,10 @@ const Inspection = () => {
       return acc;
     }, {});
 
-    const processedData = Object.values(groupedData).map(group => ({
+    const processedData = Object.values(groupedData).map((group) => ({
       ...group,
-      FABRIC: Array.from(group.FABRIC).join(', '),
-      GRNNO: Array.from(group.GRNNO).join(', '),
+      FABRIC: Array.from(group.FABRIC).join(", "),
+      GRNNO: Array.from(group.GRNNO).join(", "),
     }));
 
     return (
@@ -442,14 +677,18 @@ const Inspection = () => {
                 </div>
                 <div className="card-content">
                   {[
-                    { label: 'Customer', value: item.CUSTNAME },
-                    { label: 'Color', value: item.COLOR },
-                    { label: 'Fabric', value: item.FABRIC },
-                    { label: 'GRN No', value: item.GRNNO },
-                    { label: 'Quantity', value: item.BATQTY },
-                    { label: 'Process Name', value: item.PROCESSNAME, highlight: true },
-                    { label: 'Machine', Value: item.MACHINE },
-                    { label: 'Party Dc', value: item.PARTYDC }
+                    { label: t.customer, value: item.CUSTNAME },
+                    { label: t.color, value: item.COLOR },
+                    { label: t.fabric, value: item.FABRIC },
+                    { label: t.grnNo, value: item.GRNNO },
+                    { label: t.quantity, value: item.ACCEPTEDQTY },
+                    {
+                      label: t.processName,
+                      value: item.PROCESSNAME,
+                      highlight: true,
+                    },
+                    { label: t.machine, Value: item.MACHINE },
+                    { label: t.partyDc, value: item.PARTYDC },
                   ].map((field, idx) => (
                     <div key={idx} className="card-row">
                       <span className="card-label">{field.label}</span>
@@ -468,7 +707,7 @@ const Inspection = () => {
                       e.stopPropagation();
                       handleLotClick(item.items);
                     }}
-                    title="View details"
+                    title={t.viewDetails}
                   >
                     <FiEye size={16} />
                   </button>
@@ -495,13 +734,15 @@ const Inspection = () => {
           ...item,
           items: [item],
           BATQTY: item.BATQTY,
+          ACCEPTEDQTY: item.ACCEPTEDQTY ?? item.BATQTY,
           FABRIC: new Set([item.FABRIC]),
           GRNNO: new Set([item.GRNNO]),
           hasIncomplete: !item.ENDT,
-          PARTYDC: new Set([item.PARTYDC])
+          PARTYDC: new Set([item.PARTYDC]),
         };
       } else {
         acc[key].BATQTY += item.BATQTY;
+        acc[key].ACCEPTEDQTY += item.ACCEPTEDQTY ?? item.BATQTY;
         acc[key].FABRIC.add(item.FABRIC);
         acc[key].GRNNO.add(item.GRNNO);
         acc[key].PARTYDC.add(item.PARTYDC);
@@ -511,11 +752,11 @@ const Inspection = () => {
       return acc;
     }, {});
 
-    const processedData = Object.values(groupedData).map(group => ({
+    const processedData = Object.values(groupedData).map((group) => ({
       ...group,
-      FABRIC: Array.from(group.FABRIC).join(', '),
-      GRNNO: Array.from(group.GRNNO).join(', '),
-      PARTYDC: Array.from(group.PARTYDC).join(', ')
+      FABRIC: Array.from(group.FABRIC).join(", "),
+      GRNNO: Array.from(group.GRNNO).join(", "),
+      PARTYDC: Array.from(group.PARTYDC).join(", "),
     }));
 
     return (
@@ -525,14 +766,28 @@ const Inspection = () => {
             <table className="lot-table w-full table-auto border-collapse">
               <thead className="bg-gray-100 text-gray-700 text-sm">
                 <tr>
-                  <th className="text-left px-4 py-2 min-w-[140px]">Batch No</th>
-                  <th className="text-left px-4 py-2 min-w-[160px]">Customer</th>
-                  <th className="text-left px-4 py-2 min-w-[160px]">Process</th>
-                  <th className="text-left px-4 py-2 min-w-[160px]">Fabric</th>
-                  <th className="text-left px-4 py-2 min-w-[120px]">GRN No</th>
-                  <th className="text-right px-4 py-2 w-[80px]">Qty</th>
-                  <th className="text-left px-4 py-2 min-w-[120px]">Status</th>
-                  <th className="text-left px-4 py-2 min-w-[100px]">Actions</th>
+                  <th className="text-left px-4 py-2 min-w-[140px]">
+                    {t.batchNo}
+                  </th>
+                  <th className="text-left px-4 py-2 min-w-[160px]">
+                    {t.customer}
+                  </th>
+                  <th className="text-left px-4 py-2 min-w-[160px]">
+                    {t.process}
+                  </th>
+                  <th className="text-left px-4 py-2 min-w-[160px]">
+                    {t.fabric}
+                  </th>
+                  <th className="text-left px-4 py-2 min-w-[120px]">
+                    {t.grnNo}
+                  </th>
+                  <th className="text-right px-4 py-2 w-[80px]">{t.qty}</th>
+                  <th className="text-left px-4 py-2 min-w-[120px]">
+                    {t.status}
+                  </th>
+                  <th className="text-left px-4 py-2 min-w-[100px]">
+                    {t.actions}
+                  </th>
                 </tr>
               </thead>
               <tbody className="text-sm text-gray-800">
@@ -554,10 +809,14 @@ const Inspection = () => {
                     </td>
                     <td className="px-4 py-2">{item.FABRIC}</td>
                     <td className="px-4 py-2">{item.GRNNO}</td>
-                    <td className="px-4 py-2 text-right">{item.BATQTY.toFixed(2)}</td>
+                    <td className="px-4 py-2 text-right">
+                      {item.ACCEPTEDQTY.toFixed(2)}
+                    </td>
                     <td className="px-4 py-2">
                       <span className={`status-badge ${getStatus(item)}`}>
-                        {getStatus(item) === 'completed' ? 'Completed' : 'In Progress'}
+                        {getStatus(item) === "completed"
+                          ? t.completed
+                          : t.inProgress}
                       </span>
                     </td>
                     <td className="px-4 py-2">
@@ -568,12 +827,10 @@ const Inspection = () => {
                             e.stopPropagation();
                             handleLotClick(item.items);
                           }}
-                          title="View details"
+                          title={t.viewDetails}
                         >
                           <FiEye size={16} />
                         </button>
-
-
                       </div>
                     </td>
                   </tr>
@@ -599,23 +856,30 @@ const Inspection = () => {
           <FiSearch size={48} />
         </div>
         <h3 className="empty-state-title">
-          {!hasData ? 'No Loading data available' : 'No lots match your search or filters'}
+          {!hasData ? t.noLoadingData : t.noMatchingLots}
         </h3>
         <p className="empty-state-description">
-          {!hasData ? 'Start by creating a new Loading entry' : 'Try adjusting your search or filters'}
+          {!hasData ? t.startCreatingLoading : t.adjustSearchFilters}
         </p>
         {hasActiveFilters && (
           <button className="btn btn-primary" onClick={onResetFilters}>
-            Clear Filters
+            {t.clearFilters}
           </button>
         )}
       </div>
     </div>
   );
 
-  if (isLoading) return <LoadingState />;
-  if (error) return <ErrorState error={error} onRetry={refetch} />;
-  if (hasDataError) return <DataFormatError statusCode={apiResponse?.statusCode} onRetry={refetch} />;
+  if (isLoading) return <LoadingState t={t} />;
+  if (error) return <ErrorState error={error} onRetry={refetch} t={t} />;
+  if (hasDataError)
+    return (
+      <DataFormatError
+        statusCode={apiResponse?.statusCode}
+        onRetry={refetch}
+        t={t}
+      />
+    );
 
   return (
     <div className="">
@@ -626,7 +890,7 @@ const Inspection = () => {
               <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
               <input
                 type="text"
-                placeholder="Search lots..."
+                placeholder={t.searchLots}
                 value={searchQuery}
                 onChange={handleSearchChange}
                 className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-2 focus:ring-green-400 focus:border-green-400 transition"
@@ -635,12 +899,14 @@ const Inspection = () => {
             <ViewModeToggle
               currentMode={viewMode}
               onChange={setViewMode}
+              t={t}
             />
           </div>
 
           {filteredData.length > 0 && (
             <span className="bg-green-100 text-green-700 text-sm font-medium py-1  rounded-full">
-              {filteredData.length} {filteredData.length === 1 ? "lot" : "lots"}
+              {filteredData.length}{" "}
+              {filteredData.length === 1 ? t.lotSingular : t.lotPlural}
             </span>
           )}
 
@@ -652,7 +918,7 @@ const Inspection = () => {
             <button
               onClick={refetch}
               className="p-2 rounded-md bg-gray-100 text-gray-700 hover:bg-green-500 hover:text-white transition"
-              title="Refresh Data"
+              title={t.refreshData}
             >
               <FiRefreshCw size={18} />
             </button>
@@ -660,32 +926,34 @@ const Inspection = () => {
         </div>
       </div>
 
-      {viewMode === 'table' ? renderTableView() : renderCardsView()}
+      {viewMode === "table" ? renderTableView() : renderCardsView()}
       {showFilterModal && renderFilterModal()}
       {selectedLot && renderDetailView()}
     </div>
   );
 };
 
-const ViewModeToggle = ({ currentMode, onChange }) => (
+const ViewModeToggle = ({ currentMode, onChange, t }) => (
   <>
     <button
       onClick={() => onChange("table")}
-      className={`p-2 rounded-md border ${currentMode === "table"
-        ? "bg-green-500 text-white"
-        : "bg-gray-100 text-gray-700"
-        } hover:bg-green-500 hover:text-white transition`}
-      title="Table View"
+      className={`p-2 rounded-md border ${
+        currentMode === "table"
+          ? "bg-green-500 text-white"
+          : "bg-gray-100 text-gray-700"
+      } hover:bg-green-500 hover:text-white transition`}
+      title={t.tableView}
     >
       <MdTableChart size={20} />
     </button>
     <button
       onClick={() => onChange("cards")}
-      className={`p-2 rounded-md border ${currentMode === "cards"
-        ? "bg-green-500 text-white"
-        : "bg-gray-100 text-gray-700"
-        } hover:bg-green-500 hover:text-white transition`}
-      title="Card View"
+      className={`p-2 rounded-md border ${
+        currentMode === "cards"
+          ? "bg-green-500 text-white"
+          : "bg-gray-100 text-gray-700"
+      } hover:bg-green-500 hover:text-white transition`}
+      title={t.cardView}
     >
       <MdGridView size={20} />
     </button>
@@ -695,10 +963,11 @@ const ViewModeToggle = ({ currentMode, onChange }) => (
 const FilterButton = ({ hasActiveFilters, onClick }) => (
   <button
     onClick={onClick}
-    className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium ${hasActiveFilters
-      ? "bg-green-600 text-white"
-      : "border border-gray-300 text-gray-700"
-      } hover:bg-green-500 hover:text-white transition`}
+    className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium ${
+      hasActiveFilters
+        ? "bg-green-600 text-white"
+        : "border border-gray-300 text-gray-700"
+    } hover:bg-green-500 hover:text-white transition`}
   >
     <FiFilter />
     {hasActiveFilters && (

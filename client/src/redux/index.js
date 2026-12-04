@@ -12,3 +12,4 @@ export { default as pieceVerificationApi } from "./services/pieceVerification";
 export { default as packingSlipApi } from "./services/PackingSlip";
 export { default as userDetailsApi } from "./services/userDetails";
 export { default as finYearMasterApi } from "./services/finYear.services";
+export { default as QualityControlApi } from "./services/QualityConntrol";

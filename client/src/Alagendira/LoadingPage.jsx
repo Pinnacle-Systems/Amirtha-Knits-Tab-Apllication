@@ -1,12 +1,12 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { useMediaQuery } from 'react-responsive';
+import React, { useState, useEffect, useMemo, useCallback } from "react";
+import { useMediaQuery } from "react-responsive";
 import {
   useGetLoadingDetailQuery,
   useUpdateLoadingDetailMutation,
   useGetContractorDetailQuery,
   useGetMachineDetailQuery,
-  useGetLotPrepareDetailQuery
-} from '../redux/services/LotDetailData';
+  useGetLotPrepareDetailQuery,
+} from "../redux/services/LotDetailData";
 import {
   FiFilter,
   FiRefreshCw,
@@ -15,25 +15,220 @@ import {
   FiCheckCircle,
   FiEye,
   FiSearch,
-} from 'react-icons/fi';
-import { MdTableChart, MdGridView } from 'react-icons/md';
-import { BsCheckCircleFill } from 'react-icons/bs';
-import { toast } from 'react-hot-toast';
-import './LotPreparation.css';
-import DateTimeInputExample, { getRailwayTime24 } from './utils';
+} from "react-icons/fi";
+import { MdTableChart, MdGridView } from "react-icons/md";
+import { BsCheckCircleFill } from "react-icons/bs";
+import { toast } from "react-hot-toast";
+import "./LotPreparation.css";
+import DateTimeInputExample, { getRailwayTime24 } from "./utils";
+import { useLanguage } from "../Context/LanguageContext";
+
+const translations = {
+  en: {
+    searchPlaceholder: "Search lots...",
+    tableView: "Table View",
+    cardView: "Card View",
+    filter: "Filter",
+    refresh: "Refresh Data",
+    lot: "lot",
+    lots: "lots",
+    items: "items",
+    batchNo: "Batch No",
+    customer: "Customer",
+    process: "Process",
+    processName: "Process Name",
+    fabric: "Fabric",
+    color: "Color",
+    route: "Route",
+    grnNo: "GRN No",
+    qty: "Qty",
+    quantity: "Quantity",
+    partyDc: "Party Dc",
+    fromProcess: "From Process",
+    toProcess: "To Process",
+    prepareBy: "prepare By",
+    lotPreparedBy: "lot preparedby",
+    status: "Status",
+    actions: "Actions",
+    viewDetails: "View details",
+    complete: "Complete",
+    edit: "Edit",
+    markAllCompleted: "Mark all as completed",
+    completed: "Completed",
+    inProgress: "In Progress",
+    groupInfo: "Group Information",
+    totalQuantity: "Total Quantity",
+    of: "of",
+    fabrics: "Fabrics",
+    grnNumbers: "GRN Numbers",
+    allItemsInBatch: "All Items in This Batch",
+    machine: "Machine",
+    contractor: "Contractor",
+    remarks: "Remarks",
+    select: "Select",
+    no: "No",
+    filterLots: "Filter Lots",
+    filterBy: "Filter by",
+    resetFilters: "Reset Filters",
+    applyFilters: "Apply Filters",
+    loadingData: "Loading loading data...",
+    errorLoading: "Error loading data",
+    unknownError: "Unknown error occurred",
+    dataFormatError: "Data Format Error",
+    unexpectedStatusCode: "Received unexpected status code:",
+    retry: "Retry",
+    noDataAvailable: "No Loading data available",
+    noLotsMatch: "No lots match your search or filters",
+    startByCreating: "Start by creating a new Loading entry",
+    tryAdjusting: "Try adjusting your search or filters",
+    clearFilters: "Clear Filters",
+    updatingLotStatus: "Updating lot status...",
+    pleaseSelectMachineAndContractor:
+      "Please select both Machine and Contractor",
+    lotMarkedCompleted: "Lot marked as completed!",
+    failedToUpdateLot: "Failed to update lot. ",
+  },
+  ta: {
+    searchPlaceholder: "லாட்களைத் தேடுங்கள்...",
+    tableView: "அட்டவணைப் பார்வை",
+    cardView: "கார்டு பார்வை",
+    filter: "வடிகட்டு",
+    refresh: "தரவை புதுப்பி",
+    lot: "லாட்",
+    lots: "லாட்கள்",
+    items: "உருப்படிகள்",
+    batchNo: "தொகுதி எண்",
+    customer: "வாடிக்கையாளர்",
+    process: "செயல்முறை",
+    processName: "செயல்முறை பெயர்",
+    fabric: "துணி",
+    color: "நிறம்",
+    route: "பாதை",
+    grnNo: "GRN எண்",
+    qty: "அளவு",
+    quantity: "அளவு",
+    partyDc: "பார்ட்டி DC",
+    fromProcess: "முந்தைய செயல்முறை",
+    toProcess: "அடுத்த செயல்முறை",
+    prepareBy: "தயாரித்தவர்",
+    lotPreparedBy: "லாட் தயாரித்தவர்",
+    status: "நிலை",
+    actions: "செயல்கள்",
+    viewDetails: "விவரங்களைக் காண்க",
+    complete: "முடிக்கவும்",
+    edit: "திருத்து",
+    markAllCompleted: "அனைத்தையும் முடிந்ததாகக் குறிக்கவும்",
+    completed: "முடிந்தது",
+    inProgress: "செயலில் உள்ளது",
+    groupInfo: "குழு விவரம்",
+    totalQuantity: "மொத்த அளவு",
+    of: "இல்",
+    fabrics: "துணிகள்",
+    grnNumbers: "GRN எண்கள்",
+    allItemsInBatch: "இந்த தொகுதியில் உள்ள அனைத்து உருப்படிகளும்",
+    machine: "இயந்திரம்",
+    contractor: "ஒப்பந்தக்காரர்",
+    remarks: "குறிப்புகள்",
+    select: "தேர்ந்தெடு",
+    no: "இல்லை",
+    filterLots: "லாட்களை வடிகட்டவும்",
+    filterBy: "வடிகட்டு:",
+    resetFilters: "வடிகட்டிகளை மீட்டமை",
+    applyFilters: "வடிகட்டிகளைப் பயன்படுத்து",
+    loadingData: "ஏற்றுதல் தரவு ஏற்றப்படுகிறது...",
+    errorLoading: "தரவை ஏற்றுவதில் பிழை",
+    unknownError: "அறியப்படாத பிழை ஏற்பட்டது",
+    dataFormatError: "தரவு வடிவமைப்பு பிழை",
+    unexpectedStatusCode: "எதிர்பாராத நிலை குறியீடு:",
+    retry: "மீண்டும் முயற்சி செய்",
+    noDataAvailable: "ஏற்றுதல் தரவு எதுவும் கிடைக்கவில்லை",
+    noLotsMatch: "உங்கள் தேடல் அல்லது வடிகட்டிகளுக்கு பொருந்தும் லாட்கள் இல்லை",
+    startByCreating: "புதிய ஏற்றுதல் பதிவை உருவாக்குவதன் மூலம் தொடங்கவும்",
+    tryAdjusting: "உங்கள் தேடல் அல்லது வடிகட்டிகளை மாற்ற முயற்சிக்கவும்",
+    clearFilters: "வடிகட்டிகளை அழிக்கவும்",
+    updatingLotStatus: "லாட் நிலை புதுப்பிக்கப்படுகிறது...",
+    pleaseSelectMachineAndContractor:
+      "இயந்திரம் மற்றும் ஒப்பந்தக்காரர் இரண்டையும் தேர்ந்தெடுக்கவும்",
+    lotMarkedCompleted: "லாட் முடிந்ததாகக் குறிக்கப்பட்டது!",
+    failedToUpdateLot: "லாட்டைப் புதுப்பிக்க முடியவில்லை. ",
+  },
+  hi: {
+    searchPlaceholder: "लॉट खोजें...",
+    tableView: "तालिका दृश्य",
+    cardView: "कार्ड दृश्य",
+    filter: "फ़िल्टर",
+    refresh: "डेटा रीफ़्रेश करें",
+    lot: "लॉट",
+    lots: "लॉट",
+    items: "आइटम",
+    batchNo: "बैच नं.",
+    customer: "ग्राहक",
+    process: "प्रक्रिया",
+    processName: "प्रक्रिया का नाम",
+    fabric: "कपड़ा",
+    color: "रंग",
+    route: "मार्ग",
+    grnNo: "GRN नं.",
+    qty: "मात्रा",
+    quantity: "मात्रा",
+    partyDc: "पार्टी DC",
+    fromProcess: "पिछली प्रक्रिया",
+    toProcess: "अगली प्रक्रिया",
+    prepareBy: "तैयारकर्ता",
+    lotPreparedBy: "लॉट तैयारकर्ता",
+    status: "स्थिति",
+    actions: "कार्रवाई",
+    viewDetails: "विवरण देखें",
+    complete: "पूर्ण करें",
+    edit: "संपादित करें",
+    markAllCompleted: "सभी को पूर्ण चिह्नित करें",
+    completed: "पूर्ण",
+    inProgress: "प्रगति पर है",
+    groupInfo: "समूह जानकारी",
+    totalQuantity: "कुल मात्रा",
+    of: "में से",
+    fabrics: "कपड़े",
+    grnNumbers: "GRN नंबर",
+    allItemsInBatch: "इस बैच के सभी आइटम",
+    machine: "मशीन",
+    contractor: "ठेकेदार",
+    remarks: "टिप्पणियाँ",
+    select: "चुनें",
+    no: "कोई नहीं",
+    filterLots: "लॉट फ़िल्टर करें",
+    filterBy: "फ़िल्टर करें:",
+    resetFilters: "फ़िल्टर रीसेट करें",
+    applyFilters: "फ़िल्टर लागू करें",
+    loadingData: "लोडिंग डेटा लोड हो रहा है...",
+    errorLoading: "डेटा लोड करने में त्रुटि",
+    unknownError: "अज्ञात त्रुटि हुई",
+    dataFormatError: "डेटा प्रारूप त्रुटि",
+    unexpectedStatusCode: "अप्रत्याशित स्थिति कोड प्राप्त हुआ:",
+    retry: "पुनः प्रयास करें",
+    noDataAvailable: "कोई लोडिंग डेटा उपलब्ध नहीं है",
+    noLotsMatch: "कोई लॉट आपकी खोज या फ़िल्टर से मेल नहीं खाता",
+    startByCreating: "नई लोडिंग प्रविष्टि बनाकर शुरू करें",
+    tryAdjusting: "अपनी खोज या फ़िल्टर समायोजित करने का प्रयास करें",
+    clearFilters: "फ़िल्टर साफ़ करें",
+    updatingLotStatus: "लॉट स्थिति अपडेट हो रही है...",
+    pleaseSelectMachineAndContractor: "कृपया मशीन और ठेकेदार दोनों का चयन करें",
+    lotMarkedCompleted: "लॉट पूर्ण के रूप में चिह्नित!",
+    failedToUpdateLot: "लॉट अपडेट करने में विफल। ",
+  },
+};
 
 const FILTERS_INITIAL_STATE = {
-  batchNo: '',
-  customer: '',
-  fabric: '',
-  dateFrom: '',
-  dateTo: '',
-  status: ''
+  batchNo: "",
+  customer: "",
+  fabric: "",
+  dateFrom: "",
+  dateTo: "",
+  status: "",
 };
 
 const StatusIndicator = ({ status }) => (
   <div className={`status-indicator ${status}`}>
-    {status === 'completed' ? (
+    {status === "completed" ? (
       <BsCheckCircleFill size={12} />
     ) : (
       <div className="pending-dot" />
@@ -44,11 +239,18 @@ const StatusIndicator = ({ status }) => (
 const InfoItem = ({ label, value }) => (
   <div className="flex flex-col">
     <span className="text-sm text-gray-600">{label}</span>
-    <span className="font-medium text-gray-800">{value || '-'}</span>
+    <span className="font-medium text-gray-800">{value || "-"}</span>
   </div>
 );
 
-const DropdownField = ({ label, value, options = [], valueKey, onChange }) => (
+const DropdownField = ({
+  label,
+  value,
+  options = [],
+  valueKey,
+  onChange,
+  t,
+}) => (
   <div className="flex flex-col">
     <label className="text-sm text-gray-600 mb-1">{label}</label>
     <select
@@ -56,7 +258,9 @@ const DropdownField = ({ label, value, options = [], valueKey, onChange }) => (
       value={value}
       onChange={(e) => onChange(e.target.value)}
     >
-      <option value="">Select {label}</option>
+      <option value="">
+        {t.select} {label}
+      </option>
       {options.map((item, idx) => (
         <option key={idx} value={item[valueKey]}>
           {item[valueKey]}
@@ -66,97 +270,94 @@ const DropdownField = ({ label, value, options = [], valueKey, onChange }) => (
   </div>
 );
 
-const LoadingState = () => (
+const LoadingState = ({ t }) => (
   <div className="loading-container">
     <div className="loading-spinner"></div>
-    <p className="loading-text">Loading loading data...</p>
+    <p className="loading-text">{t.loadingData}</p>
   </div>
 );
 
-const ErrorState = ({ error, onRetry }) => (
+const ErrorState = ({ error, onRetry, t }) => (
   <div className="error-container">
     <div className="error-card">
-      <h3 className="error-title">Error loading data</h3>
-      <p className="error-message">{error?.message || 'Unknown error occurred'}</p>
+      <h3 className="error-title">{t.errorLoading}</h3>
+      <p className="error-message">{error?.message || t.unknownError}</p>
       <button onClick={onRetry} className="btn btn-primary">
-        <FiRefreshCw className="mr-2" /> Retry
+        <FiRefreshCw className="mr-2" /> {t.retry}
       </button>
     </div>
   </div>
 );
 
-const DataFormatError = ({ statusCode, onRetry }) => (
+const DataFormatError = ({ statusCode, onRetry, t }) => (
   <div className="error-container">
     <div className="error-card">
-      <h3 className="error-title">Data Format Error</h3>
-      <p className="error-message">Received unexpected status code: {statusCode}</p>
+      <h3 className="error-title">{t.dataFormatError}</h3>
+      <p className="error-message">
+        {t.unexpectedStatusCode} {statusCode}
+      </p>
       <button onClick={onRetry} className="btn btn-primary">
-        <FiRefreshCw className="mr-2" /> Retry
+        <FiRefreshCw className="mr-2" /> {t.retry}
       </button>
     </div>
   </div>
 );
 const LoadingPreparation = () => {
+  const { lang } = useLanguage();
+  const t = translations[lang] ?? translations.en;
   const isMobile = useMediaQuery({ maxWidth: 768 });
-  const [viewMode, setViewMode] = useState(isMobile ? 'cards' : 'table');
+  const [viewMode, setViewMode] = useState(isMobile ? "cards" : "table");
   const [selectedLot, setSelectedLot] = useState(null);
   const [showFilterModal, setShowFilterModal] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedMachine, setSelectedMachine] = useState('');
-  const [selectedContractor, setSelectedContractor] = useState('');
-  const [currentDateTime, setCurrentDateTime] = useState('');
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedMachine, setSelectedMachine] = useState("");
+  const [selectedContractor, setSelectedContractor] = useState("");
+  const [currentDateTime, setCurrentDateTime] = useState("");
   const [filters, setFilters] = useState(FILTERS_INITIAL_STATE);
 
   const {
     data: apiResponse,
     error,
     isLoading,
-    refetch
+    refetch,
   } = useGetLoadingDetailQuery();
-  const { data: prepareLot } = useGetLotPrepareDetailQuery()
-  console.log(prepareLot, "prepareLot")
-  const prepareLotDet = prepareLot?.data
+  const { data: prepareLot } = useGetLotPrepareDetailQuery();
+  const prepareLotDet = prepareLot?.data;
 
-  console.log(prepareLotDet, "prepareLotDet")
   const ReadonlyField = ({ label, value }) => (
     <div className="flex flex-col">
       <label className="text-sm text-gray-600 mb-1">{label}</label>
       <div className="border p-2 rounded bg-gray-100 text-sm text-gray-700">
-        {value || `No ${label}`}
+        {value || `${t.no} ${label}`}
       </div>
     </div>
   );
 
-
   const [updateLot] = useUpdateLoadingDetailMutation();
   const { data: ContractorData } = useGetContractorDetailQuery();
   const processName = selectedLot?.[0]?.PROCESSNAME;
-  const {
-    data: MachineData,
-    refetch: refetchMachine
-  } = useGetMachineDetailQuery(
-    { params: { PROCESSNAME: processName } },
-    { skip: !selectedLot }
-  );
-
+  const { data: MachineData, refetch: refetchMachine } =
+    useGetMachineDetailQuery(
+      { params: { PROCESSNAME: processName } },
+      { skip: !selectedLot },
+    );
 
   const machineDet = MachineData?.data || [];
   const contractDet = ContractorData?.data || [];
   const hasDataError = !isLoading && !error && apiResponse?.statusCode !== 0;
-  const hasActiveFilters = useMemo(() =>
-    Object.values(filters).some(val => val !== '') || searchQuery,
-    [filters, searchQuery]
+  const hasActiveFilters = useMemo(
+    () => Object.values(filters).some((val) => val !== "") || searchQuery,
+    [filters, searchQuery],
   );
 
   useEffect(() => {
-    setViewMode(isMobile ? 'cards' : 'table');
+    setViewMode(isMobile ? "cards" : "table");
   }, [isMobile]);
   useEffect(() => {
     if (selectedLot?.[0]?.MACHINE) {
       setSelectedMachine(selectedLot[0].MACHINE);
     }
   }, [selectedLot]);
-  console.log(selectedLot, "selectedLot")
   useEffect(() => {
     if (selectedLot?.PROCESSNAME) {
       refetchMachine();
@@ -164,13 +365,17 @@ const LoadingPreparation = () => {
   }, [selectedLot, refetchMachine]);
 
   const formatDate = useCallback((dateString) => {
-    if (!dateString) return '-';
+    if (!dateString) return "-";
     const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+    return date.toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+    });
   }, []);
 
   const getStatus = useCallback((lot) => {
-    return lot.ENDT ? 'completed' : 'pending';
+    return lot.ENDT ? "completed" : "pending";
   }, []);
 
   const handleSearchChange = (e) => {
@@ -179,12 +384,12 @@ const LoadingPreparation = () => {
 
   const handleFilterChange = (e) => {
     const { name, value } = e.target;
-    setFilters(prev => ({ ...prev, [name]: value }));
+    setFilters((prev) => ({ ...prev, [name]: value }));
   };
 
   const resetFilters = () => {
     setFilters(FILTERS_INITIAL_STATE);
-    setSearchQuery('');
+    setSearchQuery("");
   };
 
   const applyFilters = () => {
@@ -197,17 +402,17 @@ const LoadingPreparation = () => {
 
   const closeDetailView = useCallback(() => {
     setSelectedLot(null);
-    setSelectedMachine('');
-    setSelectedContractor('');
+    setSelectedMachine("");
+    setSelectedContractor("");
   }, []);
 
   const markAsCompleted = async (lotData) => {
     if (!selectedMachine || !selectedContractor) {
-      toast.error('Please select both Machine and Contractor');
+      toast.error(t.pleaseSelectMachineAndContractor);
       return;
     }
 
-    const loadingToast = toast.loading('Updating lot status...');
+    const loadingToast = toast.loading(t.updatingLotStatus);
 
     try {
       const payload = {
@@ -216,38 +421,45 @@ const LoadingPreparation = () => {
         // STDTIME: new Date(currentDateTime).toISOString(),
         STDTIME: getRailwayTime24(currentDateTime),
 
-        STATUS: 'LOADING'
+        STATUS: "LOADING",
       };
 
       await updateLot({ ...lotData, id: lotData.IID, payload }).unwrap();
 
-      toast.success('Lot marked as completed!', { id: loadingToast });
+      toast.success(t.lotMarkedCompleted, { id: loadingToast });
       refetch();
       closeDetailView();
     } catch (err) {
-      toast.error('Failed to update lot. ' + (err.data?.message || ''), { id: loadingToast });
-      console.error('Failed to update lot:', err);
+      toast.error(t.failedToUpdateLot + (err.data?.message || ""), {
+        id: loadingToast,
+      });
+      console.error("Failed to update lot:", err);
     }
   };
 
   const filteredData = useMemo(() => {
     if (apiResponse?.statusCode !== 0) return [];
 
-    return (apiResponse.data || []).filter(lot => {
-      const matchesSearch = !searchQuery ||
+    return (apiResponse.data || []).filter((lot) => {
+      const matchesSearch =
+        !searchQuery ||
         lot.BATCHNO.toLowerCase().includes(searchQuery.toLowerCase()) ||
         lot.CUSTNAME.toLowerCase().includes(searchQuery.toLowerCase()) ||
         lot.FABRIC.toLowerCase().includes(searchQuery.toLowerCase()) ||
         lot?.MACHINE?.toLowerCase().includes(searchQuery.toLowerCase());
 
-      const batchNoMatch = !filters.batchNo ||
+      const batchNoMatch =
+        !filters.batchNo ||
         lot.BATCHNO.toLowerCase().includes(filters.batchNo.toLowerCase());
-      const customerMatch = !filters.customer ||
+      const customerMatch =
+        !filters.customer ||
         lot.CUSTNAME.toLowerCase().includes(filters.customer.toLowerCase());
-      const fabricMatch = !filters.fabric ||
+      const fabricMatch =
+        !filters.fabric ||
         lot.FABRIC.toLowerCase().includes(filters.fabric.toLowerCase());
-      const statusMatch = !filters.status ||
-        (filters.status === 'completed' ? lot.ENDT : !lot.ENDT);
+      const statusMatch =
+        !filters.status ||
+        (filters.status === "completed" ? lot.ENDT : !lot.ENDT);
 
       let dateMatch = true;
       if (filters.dateFrom) {
@@ -261,24 +473,34 @@ const LoadingPreparation = () => {
         dateMatch = dateMatch && endDate <= toDate;
       }
 
-      return matchesSearch && batchNoMatch && customerMatch && fabricMatch && dateMatch && statusMatch;
+      return (
+        matchesSearch &&
+        batchNoMatch &&
+        customerMatch &&
+        fabricMatch &&
+        dateMatch &&
+        statusMatch
+      );
     });
   }, [apiResponse, searchQuery, filters]);
 
   const renderFilterModal = () => (
     <div className="modal-overlay" onClick={() => setShowFilterModal(false)}>
-      <div className="filter-modal" onClick={e => e.stopPropagation()}>
+      <div className="filter-modal" onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
-          <h3 className="modal-title">Filter Lots</h3>
-          <button className="bg-red-600 rounded-full text-white p-1" onClick={() => setShowFilterModal(false)}>
+          <h3 className="modal-title">{t.filterLots}</h3>
+          <button
+            className="bg-red-600 rounded-full text-white p-1"
+            onClick={() => setShowFilterModal(false)}
+          >
             <FiX size={20} />
           </button>
         </div>
         <div className="modal-content">
           {Object.entries({
-            batchNo: 'Batch No',
-            customer: 'Customer',
-            fabric: 'Fabric'
+            batchNo: t.batchNo,
+            customer: t.customer,
+            fabric: t.fabric,
           }).map(([key, label]) => (
             <div key={key} className="filter-group">
               <label className="filter-label">{label}</label>
@@ -287,7 +509,7 @@ const LoadingPreparation = () => {
                 name={key}
                 value={filters[key]}
                 onChange={handleFilterChange}
-                placeholder={`Filter by ${label.toLowerCase()}`}
+                placeholder={`${t.filterBy} ${label.toLowerCase()}`}
                 className="filter-input"
               />
             </div>
@@ -295,10 +517,10 @@ const LoadingPreparation = () => {
         </div>
         <div className="modal-actions">
           <button className="btn btn-outline" onClick={resetFilters}>
-            Reset Filters
+            {t.resetFilters}
           </button>
           <button className="btn btn-primary" onClick={applyFilters}>
-            Apply Filters
+            {t.applyFilters}
           </button>
         </div>
       </div>
@@ -308,7 +530,12 @@ const LoadingPreparation = () => {
   const renderDetailView = () => {
     const mainItem = Array.isArray(selectedLot) ? selectedLot[0] : selectedLot;
     const isGrouped = Array.isArray(selectedLot) && selectedLot.length > 1;
-    const totalQuantity = isGrouped ? selectedLot.reduce((sum, item) => sum + item.BATQTY, 0) : mainItem.BATQTY;
+    const totalQuantity = isGrouped
+      ? selectedLot.reduce(
+          (sum, item) => sum + (item.ACCEPTEDQTY ?? item.BATQTY),
+          0,
+        )
+      : (mainItem.ACCEPTEDQTY ?? mainItem.BATQTY);
 
     return (
       <div className="detail-view-overlay" onClick={closeDetailView}>
@@ -323,12 +550,21 @@ const LoadingPreparation = () => {
               <div className="min-w-0">
                 <h3 className="text-base font-semibold text-gray-800 truncate">
                   {mainItem.BATCHNO}
-                  {isGrouped && <span className="ml-2 text-sm text-gray-500">({selectedLot.length} items)</span>}
+                  {isGrouped && (
+                    <span className="ml-2 text-sm text-gray-500">
+                      ({selectedLot.length} {t.items})
+                    </span>
+                  )}
                 </h3>
-                <p className="text-sm text-gray-500 truncate">{mainItem.CUSTNAME}</p>
+                <p className="text-sm text-gray-500 truncate">
+                  {mainItem.CUSTNAME}
+                </p>
               </div>
             </div>
-            <button className="text-gray-500 hover:text-red-500 flex-shrink-0" onClick={closeDetailView}>
+            <button
+              className="text-gray-500 hover:text-red-500 flex-shrink-0"
+              onClick={closeDetailView}
+            >
               <FiX size={20} />
             </button>
           </div>
@@ -336,22 +572,30 @@ const LoadingPreparation = () => {
           <div className="flex-grow overflow-y-auto p-4 space-y-4">
             {isGrouped && (
               <div className="bg-blue-50 p-3 rounded-md border border-blue-100">
-                <h4 className="text-sm font-medium text-blue-800 mb-2">Group Information</h4>
+                <h4 className="text-sm font-medium text-blue-800 mb-2">
+                  {t.groupInfo}
+                </h4>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-sm">
                   <div>
-                    <span className="text-gray-600">Total Quantity:</span>
-                    <span className="ml-1 font-medium">{totalQuantity.toFixed(2)}</span>
-                  </div>
-                  <div>
-                    <span className="text-gray-600">Fabrics:</span>
+                    <span className="text-gray-600">{t.totalQuantity}:</span>
                     <span className="ml-1 font-medium">
-                      {[...new Set(selectedLot.map(item => item.FABRIC))].join(', ')}
+                      {totalQuantity.toFixed(2)}
                     </span>
                   </div>
                   <div>
-                    <span className="text-gray-600">GRN Numbers:</span>
+                    <span className="text-gray-600">{t.fabrics}:</span>
                     <span className="ml-1 font-medium">
-                      {[...new Set(selectedLot.map(item => item.GRNNO))].join(', ')}
+                      {[
+                        ...new Set(selectedLot.map((item) => item.FABRIC)),
+                      ].join(", ")}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-gray-600">{t.grnNumbers}:</span>
+                    <span className="ml-1 font-medium">
+                      {[...new Set(selectedLot.map((item) => item.GRNNO))].join(
+                        ", ",
+                      )}
                     </span>
                   </div>
                 </div>
@@ -359,27 +603,43 @@ const LoadingPreparation = () => {
             )}
 
             <div className="grid grid-cols-2 sm:grid-cols-2 gap-3">
-              <InfoItem label="Color" value={mainItem.COLOR} />
-              <InfoItem label="Fabric" value={mainItem.FABRIC} />
-              <InfoItem label="Route" value={mainItem.ROUTE} />
-              <InfoItem label="GRN No" value={mainItem.GRNNO} />
-              <InfoItem label="Quantity" value={isGrouped ? `${mainItem.BATQTY.toFixed(2)} (of ${totalQuantity})` : mainItem.BATQTY.toFixed(2)} />
-              <InfoItem label="From Process" value={mainItem.FROMPROCESS} />
-              <InfoItem label="To Process" value={mainItem.PROCESSNAME} />
-              <InfoItem label="Party Dc" value={mainItem.PARTYDC} />
-              <InfoItem label="prepare By" value={prepareLotDet?.find(value => value.BATCHNO === mainItem.BATCHNO)?.PREPAREDBY || ''} />
+              <InfoItem label={t.color} value={mainItem.COLOR} />
+              <InfoItem label={t.fabric} value={mainItem.FABRIC} />
+              <InfoItem label={t.route} value={mainItem.ROUTE} />
+              <InfoItem label={t.grnNo} value={mainItem.GRNNO} />
+              <InfoItem
+                label={t.quantity}
+                value={
+                  isGrouped
+                    ? `${(mainItem.ACCEPTEDQTY ?? mainItem.BATQTY).toFixed(2)} (${t.of} ${totalQuantity})`
+                    : (mainItem.ACCEPTEDQTY ?? mainItem.BATQTY).toFixed(2)
+                }
+              />
+              <InfoItem label={t.fromProcess} value={mainItem.FROMPROCESS} />
+              <InfoItem label={t.toProcess} value={mainItem.PROCESSNAME} />
+              <InfoItem label={t.partyDc} value={mainItem.PARTYDC} />
+              <InfoItem
+                label={t.prepareBy}
+                value={
+                  prepareLotDet?.find(
+                    (value) => value.BATCHNO === mainItem.BATCHNO,
+                  )?.PREPAREDBY || ""
+                }
+              />
             </div>
 
             {isGrouped && (
               <div className="mt-4">
-                <h4 className="text-sm font-medium text-gray-700 mb-2">All Items in This Batch</h4>
+                <h4 className="text-sm font-medium text-gray-700 mb-2">
+                  {t.allItemsInBatch}
+                </h4>
                 <div className="overflow-x-auto">
                   <table className="min-w-full divide-y divide-gray-200 text-sm">
                     <thead className="bg-gray-50">
                       <tr>
-                        <th className="px-3 py-2 text-left">GRN No</th>
-                        <th className="px-3 py-2 text-left">Fabric</th>
-                        <th className="px-3 py-2 text-left">Quantity</th>
+                        <th className="px-3 py-2 text-left">{t.grnNo}</th>
+                        <th className="px-3 py-2 text-left">{t.fabric}</th>
+                        <th className="px-3 py-2 text-left">{t.quantity}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-gray-200">
@@ -387,7 +647,9 @@ const LoadingPreparation = () => {
                         <tr key={index} className="hover:bg-gray-50">
                           <td className="px-3 py-2">{item.GRNNO}</td>
                           <td className="px-3 py-2">{item.FABRIC}</td>
-                          <td className="px-3 py-2">{item.BATQTY.toFixed(2)}</td>
+                          <td className="px-3 py-2">
+                            {(item.ACCEPTEDQTY ?? item.BATQTY).toFixed(2)}
+                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -398,28 +660,25 @@ const LoadingPreparation = () => {
 
             <div className="grid grid-cols-3 sm:grid-cols-2 md:grid-cols-3 gap-3">
               {mainItem.MACHINE ? (
-                <ReadonlyField
-                  label="Machine"
-                  value={mainItem.MACHINE}
-                />
+                <ReadonlyField label={t.machine} value={mainItem.MACHINE} />
               ) : (
                 <DropdownField
-                  label="Machine"
+                  label={t.machine}
                   value={selectedMachine}
                   options={machineDet}
                   valueKey="MACHINENAME"
                   onChange={setSelectedMachine}
+                  t={t}
                 />
               )}
 
-
-
               <DropdownField
-                label="Contractor"
+                label={t.contractor}
                 value={selectedContractor}
                 options={contractDet}
                 valueKey="CONAME"
                 onChange={setSelectedContractor}
+                t={t}
               />
               <DateTimeInputExample
                 setCurrentDateTime={setCurrentDateTime}
@@ -429,7 +688,9 @@ const LoadingPreparation = () => {
 
             {mainItem.REMARKS && (
               <div className="mt-4">
-                <span className="block text-sm text-gray-600 mb-1">Remarks</span>
+                <span className="block text-sm text-gray-600 mb-1">
+                  {t.remarks}
+                </span>
                 <div className="bg-gray-50 p-2 rounded text-gray-700 text-sm border">
                   {mainItem.REMARKS}
                 </div>
@@ -439,13 +700,13 @@ const LoadingPreparation = () => {
 
           <div className="flex justify-end gap-2 px-4 py-3 border-t bg-gray-50 sticky bottom-0">
             <button className="border text-gray-700 px-3 py-1.5 rounded hover:bg-gray-100 flex items-center text-sm">
-              <FiEdit2 className="mr-1" size={16} /> Edit
+              <FiEdit2 className="mr-1" size={16} /> {t.edit}
             </button>
             <button
               className="bg-[#2BA94C] text-white px-3 py-1.5 rounded hover:bg-green-600 flex items-center text-sm"
               onClick={() => markAsCompleted(mainItem)}
             >
-              <FiCheckCircle className="mr-1" size={16} /> Complete
+              <FiCheckCircle className="mr-1" size={16} /> {t.complete}
             </button>
           </div>
         </div>
@@ -461,11 +722,13 @@ const LoadingPreparation = () => {
           ...item,
           items: [item],
           BATQTY: item.BATQTY,
+          ACCEPTEDQTY: item.ACCEPTEDQTY ?? item.BATQTY,
           FABRIC: new Set([item.FABRIC]),
           GRNNO: new Set([item.GRNNO]),
         };
       } else {
         acc[key].BATQTY += item.BATQTY;
+        acc[key].ACCEPTEDQTY += item.ACCEPTEDQTY ?? item.BATQTY;
         acc[key].FABRIC.add(item.FABRIC);
         acc[key].GRNNO.add(item.GRNNO);
         acc[key].items.push(item);
@@ -473,10 +736,10 @@ const LoadingPreparation = () => {
       return acc;
     }, {});
 
-    const processedData = Object.values(groupedData).map(group => ({
+    const processedData = Object.values(groupedData).map((group) => ({
       ...group,
-      FABRIC: Array.from(group.FABRIC).join(', '),
-      GRNNO: Array.from(group.GRNNO).join(', '),
+      FABRIC: Array.from(group.FABRIC).join(", "),
+      GRNNO: Array.from(group.GRNNO).join(", "),
     }));
 
     return (
@@ -498,21 +761,30 @@ const LoadingPreparation = () => {
                 </div>
                 <div className="card-content">
                   {[
-                    { label: 'Customer', value: item.CUSTNAME },
-                    { label: 'Color', value: item.COLOR },
-                    { label: 'Fabric', value: item.FABRIC },
-                    { label: 'GRN No', value: item.GRNNO },
-                    { label: 'Quantity', value: item.BATQTY.toFixed(2) },
-                    { label: 'From Process', value: item.FROMPROCESS },
-                    { label: 'To Process', value: item.PROCESSNAME, highlight: true },
-                    item.MACHINE != null && { label: 'Machine', value: item.MACHINE },
-                    { label: 'Party Dc', value: item.PARTYDC },
+                    { label: t.customer, value: item.CUSTNAME },
+                    { label: t.color, value: item.COLOR },
+                    { label: t.fabric, value: item.FABRIC },
+                    { label: t.grnNo, value: item.GRNNO },
+                    { label: t.quantity, value: item.ACCEPTEDQTY.toFixed(2) },
+                    { label: t.fromProcess, value: item.FROMPROCESS },
+                    {
+                      label: t.toProcess,
+                      value: item.PROCESSNAME,
+                      highlight: true,
+                    },
+                    item.MACHINE != null && {
+                      label: t.machine,
+                      value: item.MACHINE,
+                    },
+                    { label: t.partyDc, value: item.PARTYDC },
 
                     {
-                      label: 'lot preparedby',
-                      value: prepareLotDet?.find(value => value.BATCHNO === item.BATCHNO)?.PREPAREDBY || ''
-                    }
-
+                      label: t.lotPreparedBy,
+                      value:
+                        prepareLotDet?.find(
+                          (value) => value.BATCHNO === item.BATCHNO,
+                        )?.PREPAREDBY || "",
+                    },
                   ].map((field, idx) => (
                     <div key={idx} className="card-row">
                       <span className="card-label">{field.label}</span>
@@ -531,7 +803,7 @@ const LoadingPreparation = () => {
                       e.stopPropagation();
                       handleLotClick(item.items);
                     }}
-                    title="View details"
+                    title={t.viewDetails}
                   >
                     <FiEye size={16} />
                   </button>
@@ -559,13 +831,15 @@ const LoadingPreparation = () => {
           ...item,
           items: [item],
           BATQTY: item.BATQTY,
+          ACCEPTEDQTY: item.ACCEPTEDQTY ?? item.BATQTY,
           FABRIC: new Set([item.FABRIC]),
           GRNNO: new Set([item.GRNNO]),
           hasIncomplete: !item.ENDT,
-          PARTYDC: new Set([item.PARTYDC])
+          PARTYDC: new Set([item.PARTYDC]),
         };
       } else {
         acc[key].BATQTY += item.BATQTY;
+        acc[key].ACCEPTEDQTY += item.ACCEPTEDQTY ?? item.BATQTY;
         acc[key].FABRIC.add(item.FABRIC);
         acc[key].GRNNO.add(item.GRNNO);
         acc[key].PARTYDC.add(item.PARTYDC);
@@ -575,11 +849,11 @@ const LoadingPreparation = () => {
       return acc;
     }, {});
 
-    const processedData = Object.values(groupedData).map(group => ({
+    const processedData = Object.values(groupedData).map((group) => ({
       ...group,
-      FABRIC: Array.from(group.FABRIC).join(', '),
-      GRNNO: Array.from(group.GRNNO).join(', '),
-      PARTYDC: Array.from(group.PARTYDC).join(', ')
+      FABRIC: Array.from(group.FABRIC).join(", "),
+      GRNNO: Array.from(group.GRNNO).join(", "),
+      PARTYDC: Array.from(group.PARTYDC).join(", "),
     }));
 
     return (
@@ -589,14 +863,28 @@ const LoadingPreparation = () => {
             <table className="lot-table w-full table-auto border-collapse">
               <thead className="bg-gray-100 text-gray-700 text-sm">
                 <tr>
-                  <th className="text-left px-4 py-2 min-w-[140px]">Batch No</th>
-                  <th className="text-left px-4 py-2 min-w-[160px]">Customer</th>
-                  <th className="text-left px-4 py-2 min-w-[160px]">Process</th>
-                  <th className="text-left px-4 py-2 min-w-[160px]">Fabric</th>
-                  <th className="text-left px-4 py-2 min-w-[120px]">GRN No</th>
-                  <th className="text-right px-4 py-2 w-[80px]">Qty</th>
-                  <th className="text-left px-4 py-2 min-w-[120px]">Status</th>
-                  <th className="text-left px-4 py-2 min-w-[100px]">Actions</th>
+                  <th className="text-left px-4 py-2 min-w-[140px]">
+                    {t.batchNo}
+                  </th>
+                  <th className="text-left px-4 py-2 min-w-[160px]">
+                    {t.customer}
+                  </th>
+                  <th className="text-left px-4 py-2 min-w-[160px]">
+                    {t.process}
+                  </th>
+                  <th className="text-left px-4 py-2 min-w-[160px]">
+                    {t.fabric}
+                  </th>
+                  <th className="text-left px-4 py-2 min-w-[120px]">
+                    {t.grnNo}
+                  </th>
+                  <th className="text-right px-4 py-2 w-[80px]">{t.qty}</th>
+                  <th className="text-left px-4 py-2 min-w-[120px]">
+                    {t.status}
+                  </th>
+                  <th className="text-left px-4 py-2 min-w-[100px]">
+                    {t.actions}
+                  </th>
                 </tr>
               </thead>
               <tbody className="text-sm text-gray-800">
@@ -618,10 +906,14 @@ const LoadingPreparation = () => {
                     </td>
                     <td className="px-4 py-2">{item.FABRIC}</td>
                     <td className="px-4 py-2">{item.GRNNO}</td>
-                    <td className="px-4 py-2 text-right">{item.BATQTY.toFixed(2)}</td>
+                    <td className="px-4 py-2 text-right">
+                      {item.ACCEPTEDQTY.toFixed(2)}
+                    </td>
                     <td className="px-4 py-2">
                       <span className={`status-badge ${getStatus(item)}`}>
-                        {getStatus(item) === 'completed' ? 'Completed' : 'In Progress'}
+                        {getStatus(item) === "completed"
+                          ? t.completed
+                          : t.inProgress}
                       </span>
                     </td>
                     <td className="px-4 py-2">
@@ -632,7 +924,7 @@ const LoadingPreparation = () => {
                             e.stopPropagation();
                             handleLotClick(item.items);
                           }}
-                          title="View details"
+                          title={t.viewDetails}
                         >
                           <FiEye size={16} />
                         </button>
@@ -642,14 +934,16 @@ const LoadingPreparation = () => {
                             className="text-green-600 hover:text-green-700 text-sm flex items-center gap-1 p-1"
                             onClick={(e) => {
                               e.stopPropagation();
-                              item.items.forEach(lotItem => {
+                              item.items.forEach((lotItem) => {
                                 if (!lotItem.ENDT) markAsCompleted(lotItem);
                               });
                             }}
-                            title="Mark all as completed"
+                            title={t.markAllCompleted}
                           >
                             <FiCheckCircle size={14} />
-                            <span className="hidden md:inline">Complete</span>
+                            <span className="hidden md:inline">
+                              {t.complete}
+                            </span>
                           </button>
                         )}
                       </div>
@@ -676,23 +970,30 @@ const LoadingPreparation = () => {
           <FiSearch size={48} />
         </div>
         <h3 className="empty-state-title">
-          {!hasData ? 'No Loading data available' : 'No lots match your search or filters'}
+          {!hasData ? t.noDataAvailable : t.noLotsMatch}
         </h3>
         <p className="empty-state-description">
-          {!hasData ? 'Start by creating a new Loading entry' : 'Try adjusting your search or filters'}
+          {!hasData ? t.startByCreating : t.tryAdjusting}
         </p>
         {hasActiveFilters && (
           <button className="btn btn-primary" onClick={onResetFilters}>
-            Clear Filters
+            {t.clearFilters}
           </button>
         )}
       </div>
     </div>
   );
 
-  if (isLoading) return <LoadingState />;
-  if (error) return <ErrorState error={error} onRetry={refetch} />;
-  if (hasDataError) return <DataFormatError statusCode={apiResponse?.statusCode} onRetry={refetch} />;
+  if (isLoading) return <LoadingState t={t} />;
+  if (error) return <ErrorState error={error} onRetry={refetch} t={t} />;
+  if (hasDataError)
+    return (
+      <DataFormatError
+        statusCode={apiResponse?.statusCode}
+        onRetry={refetch}
+        t={t}
+      />
+    );
 
   return (
     <div className="">
@@ -703,7 +1004,7 @@ const LoadingPreparation = () => {
               <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
               <input
                 type="text"
-                placeholder="Search lots..."
+                placeholder={t.searchPlaceholder}
                 value={searchQuery}
                 onChange={handleSearchChange}
                 className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-2 focus:ring-green-400 focus:border-green-400 transition"
@@ -712,12 +1013,13 @@ const LoadingPreparation = () => {
             <ViewModeToggle
               currentMode={viewMode}
               onChange={setViewMode}
+              t={t}
             />
           </div>
 
           {filteredData.length > 0 && (
             <span className="bg-green-100 text-green-700 text-sm font-medium py-1 rounded-full">
-              {filteredData.length} {filteredData.length === 1 ? "lot" : "lots"}
+              {filteredData.length} {filteredData.length === 1 ? t.lot : t.lots}
             </span>
           )}
 
@@ -729,7 +1031,7 @@ const LoadingPreparation = () => {
             <button
               onClick={refetch}
               className="p-2 rounded-md bg-gray-100 text-gray-700 hover:bg-green-500 hover:text-white transition"
-              title="Refresh Data"
+              title={t.refresh}
             >
               <FiRefreshCw size={18} />
             </button>
@@ -737,32 +1039,34 @@ const LoadingPreparation = () => {
         </div>
       </div>
 
-      {viewMode === 'table' ? renderTableView() : renderCardsView()}
+      {viewMode === "table" ? renderTableView() : renderCardsView()}
       {showFilterModal && renderFilterModal()}
       {selectedLot && renderDetailView()}
     </div>
   );
 };
 
-const ViewModeToggle = ({ currentMode, onChange }) => (
+const ViewModeToggle = ({ currentMode, onChange, t }) => (
   <>
     <button
       onClick={() => onChange("table")}
-      className={`p-2 rounded-md border ${currentMode === "table"
-        ? "bg-green-500 text-white"
-        : "bg-gray-100 text-gray-700"
-        } hover:bg-green-500 hover:text-white transition`}
-      title="Table View"
+      className={`p-2 rounded-md border ${
+        currentMode === "table"
+          ? "bg-green-500 text-white"
+          : "bg-gray-100 text-gray-700"
+      } hover:bg-green-500 hover:text-white transition`}
+      title={t.tableView}
     >
       <MdTableChart size={20} />
     </button>
     <button
       onClick={() => onChange("cards")}
-      className={`p-2 rounded-md border ${currentMode === "cards"
-        ? "bg-green-500 text-white"
-        : "bg-gray-100 text-gray-700"
-        } hover:bg-green-500 hover:text-white transition`}
-      title="Card View"
+      className={`p-2 rounded-md border ${
+        currentMode === "cards"
+          ? "bg-green-500 text-white"
+          : "bg-gray-100 text-gray-700"
+      } hover:bg-green-500 hover:text-white transition`}
+      title={t.cardView}
     >
       <MdGridView size={20} />
     </button>
@@ -772,10 +1076,11 @@ const ViewModeToggle = ({ currentMode, onChange }) => (
 const FilterButton = ({ hasActiveFilters, onClick }) => (
   <button
     onClick={onClick}
-    className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium ${hasActiveFilters
-      ? "bg-green-600 text-white"
-      : "border border-gray-300 text-gray-700"
-      } hover:bg-green-500 hover:text-white transition`}
+    className={`flex items-center gap-2 px-4 py-2 rounded-md text-sm font-medium ${
+      hasActiveFilters
+        ? "bg-green-600 text-white"
+        : "border border-gray-300 text-gray-700"
+    } hover:bg-green-500 hover:text-white transition`}
   >
     <FiFilter />
     {hasActiveFilters && (

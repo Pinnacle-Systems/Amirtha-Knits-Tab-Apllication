@@ -20,6 +20,7 @@ import {
   branch,
   userslog,
   inspection,
+  qualityControl,
 } from "./src/routes/index.js";
 import { Server } from "socket.io";
 import { createServer } from "http";
@@ -113,6 +114,8 @@ app.use("/pieceVerification", pieceVerification);
 app.use("/packingSlip", packingSlip);
 
 app.use("/userDetails", userDetails);
+
+app.use("/qualityControl", qualityControl);
 
 app.get("/retreiveFile/:fileName", (req, res) => {
   const { fileName } = req.params;

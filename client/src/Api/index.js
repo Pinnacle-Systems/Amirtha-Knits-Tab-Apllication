@@ -39,3 +39,4 @@ export const CLOTHDELIVERYAPI = "clothDelivery";
 export const PACKINGSLIP = "packingSlip";
 export const USER_DETAILS = "userDetails";
 export const FIN_YEAR_API = "finYear";
+export const QUALITY_CONTROL_API = "qualityControl";

@@ -15,6 +15,7 @@ import {
   APPROVAL_ICON,
   REVERT_ICON,
   INSPECTION_ICON,
+  QUALITY_CONTROL_ICON,
   SUN_ICON,
   MOON_ICON,
 } from "./icons";
@@ -27,6 +28,8 @@ import {
   useGetRevertDetailQuery,
   useGetInspectionDetailQuery,
 } from "./redux/services/LotDetailData";
+import { useGetQualityQuery } from "./redux/services/QualityConntrol";
+
 import {
   PieceReceipt,
   TableLotAllot,
@@ -84,7 +87,7 @@ import UnLoadingPreparation from "./Alagendira/UnloadingPage";
 import ApprovalPreparation from "./Alagendira/ApprovalPage";
 import Revert from "./Alagendira/Revert";
 import Inspection from "./Alagendira/Inspection";
-
+import QualityControl from "./Alagendira/QualityControl";
 const colors = {
   primary: "#1976d2",
   secondary: "#f5f5f5",
@@ -179,6 +182,7 @@ const navTranslations = {
     approval: "Approval",
     revert: "Revert",
     inspection: "Inspection",
+    qualityControl: "Quality Control",
     pieceReceipt: "Piece Receipt",
     tableLotAlloc: "Table and Lot Allocation",
     defectEntry: "Defect Entry",
@@ -214,6 +218,8 @@ const navTranslations = {
     approval: "ஒப்புதல்",
     revert: "மீட்டமைத்தல்",
     inspection: "ஆய்வு",
+    qualityControl: "தரக் கட்டுப்பாடு",
+
     pieceReceipt: "பீஸ் ரசீது",
     tableLotAlloc: "மேஜை மற்றும் லாட் ஒதுக்கீடு",
     defectEntry: "குறைபாடு பதிவு",
@@ -249,6 +255,8 @@ const navTranslations = {
     approval: "अनुमोदन",
     revert: "रिवर्ट",
     inspection: "निरीक्षण",
+    qualityControl: "गुणवत्ता नियंत्रण",
+
     pieceReceipt: "पीस रसीद",
     tableLotAlloc: "टेबल और लॉट आवंटन",
     defectEntry: "दोष प्रविष्टि",
@@ -517,6 +525,7 @@ const NavbarHeader = ({ onLogout }) => {
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
   }, []);
+  const { data: qualityControlResponse } = useGetQualityQuery();
   const { data: apiResponse } = useGetLotDetailQuery();
   const { data: loadingResponse } = useGetLoadingDetailQuery();
   const { data: UnLoading } = useGetUnLoadingDetailQuery();
@@ -585,10 +594,23 @@ const NavbarHeader = ({ onLogout }) => {
     Inspection: <Inspection />,
     User: <OutlinedCard />,
     Role: <RoleManagement />,
+    "Quality Control": <QualityControl />,
     // "Active Monitor": <ActiveMonitor />,
     // FoldingRangeMaster: <FoldingRangeMaster />,
   };
   const tabData = [
+    {
+      name: "Quality Control",
+      label: nt.qualityControl || "Quality Control",
+      icon: QUALITY_CONTROL_ICON,
+      value: new Set(
+        qualityControlResponse?.data?.map(
+          (item) => `${item.BATCHNO}_${item.PROCESSNAME}`,
+        ) || [],
+      ).size,
+      gradient: "from-cyan-500 to-blue-600",
+      key: "QUALITYCONTROL",
+    },
     {
       name: "Lot Preparation",
       label: nt.lotPreparation || "Lot Preparation",

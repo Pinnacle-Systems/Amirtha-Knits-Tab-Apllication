@@ -67,12 +67,13 @@ const Form = ({ onClose, primaryColor, editRole }) => {
   const [checkboxes, setCheckboxes] = useState({});
 
   const pageNames = [
-    { id: 1, label: "Lot Preparation", dbKey: "LOTPREPARATION" },
-    { id: 2, label: "Loading", dbKey: "LOADING" },
-    { id: 3, label: "UnLoading", dbKey: "UNLOADING" },
-    { id: 4, label: "Approval", dbKey: "APPROVAL" },
-    { id: 5, label: "Revert", dbKey: "REVERT" },
-    { id: 6, label: "Inspection", dbKey: "INSPECTION" },
+    { id: 1, label: "Quality Control", dbKey: "QUALITYCONTROL" },
+    { id: 2, label: "Lot Preparation", dbKey: "LOTPREPARATION" },
+    { id: 3, label: "Loading", dbKey: "LOADING" },
+    { id: 4, label: "UnLoading", dbKey: "UNLOADING" },
+    { id: 5, label: "Approval", dbKey: "APPROVAL" },
+    { id: 6, label: "Revert", dbKey: "REVERT" },
+    { id: 7, label: "Inspection", dbKey: "INSPECTION" },
   ];
   // ← Pre-fill form on edit
   useEffect(() => {

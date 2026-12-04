@@ -19,6 +19,7 @@ import "./LotPreparation.css";
 import { toast } from "react-hot-toast";
 import { useGetContractorDetailQuery } from "../redux/services/LotDetailData";
 import { useLanguage } from "../Context/LanguageContext";
+import { InvalidateQualityControl } from "../redux/Dispatch/InvalidateQualityControl";
 
 // ─── Translations ─────────────────────────────────────────────────────────────
 const translations = {
@@ -220,7 +221,9 @@ const LotPreparation = () => {
         value={value}
         onChange={(e) => onChange(e.target.value)}
       >
-        <option value="">{t.select} {label}</option>
+        <option value="">
+          {t.select} {label}
+        </option>
         {options.map((item, idx) => (
           <option key={idx} value={item[valueKey]}>
             {item[valueKey]}
@@ -241,7 +244,6 @@ const LotPreparation = () => {
   const { data: contractDet } = useGetContractorDetailQuery();
   const Contractor = contractDet?.data;
   const [updateLot] = useUpdateLotDetailMutation();
-  console.log(apiResponse?.data, "apiResponse");
   const filteredData =
     apiResponse?.statusCode === 0
       ? (apiResponse.data || []).filter((lot) => {
@@ -330,14 +332,10 @@ const LotPreparation = () => {
           <FiSearch size={48} />
         </div>
         <h3 className="empty-state-title">
-          {!hasData
-            ? t.noDataAvailable
-            : t.noLotsMatch}
+          {!hasData ? t.noDataAvailable : t.noLotsMatch}
         </h3>
         <p className="empty-state-description">
-          {!hasData
-            ? t.startByCreating
-            : t.tryAdjusting}
+          {!hasData ? t.startByCreating : t.tryAdjusting}
         </p>
         {hasActiveFilters && (
           <button className="btn btn-primary" onClick={onResetFilters}>
@@ -379,7 +377,6 @@ const LotPreparation = () => {
   };
 
   const markAsCompleted = async (lotData) => {
-    console.log(lotData, "lotId");
     const loadingToast = toast.loading(t.updatingLotStatus);
 
     try {
@@ -395,6 +392,7 @@ const LotPreparation = () => {
       }).unwrap();
 
       toast.success(t.lotMarkedCompleted, { id: loadingToast });
+      InvalidateQualityControl();
       refetch();
       closeDetailView();
     } catch (err) {
@@ -507,8 +505,8 @@ const LotPreparation = () => {
     const mainItem = Array.isArray(selectedLot) ? selectedLot[0] : selectedLot;
     const isGrouped = Array.isArray(selectedLot) && selectedLot.length > 1;
     const totalQuantity = isGrouped
-      ? selectedLot.reduce((sum, item) => sum + item.BATQTY, 0)
-      : mainItem.BATQTY;
+      ? selectedLot.reduce((sum, item) => sum + item.ACCEPTEDQTY, 0)
+      : mainItem.ACCEPTEDQTY;
     return (
       <div className="detail-view-overlay" onClick={closeDetailView}>
         <div
@@ -536,30 +534,52 @@ const LotPreparation = () => {
           <div className="detail-view-content">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 sm:gap-y-4">
               <div className="flex items-baseline gap-2 min-w-0">
-                <span className="font-medium text-gray-600 whitespace-nowrap flex-shrink-0 text-sm">{t.color}:</span>
-                <span className="text-gray-900 break-words text-sm">{mainItem.COLOR || "-"}</span>
+                <span className="font-medium text-gray-600 whitespace-nowrap flex-shrink-0 text-sm">
+                  {t.color}:
+                </span>
+                <span className="text-gray-900 break-words text-sm">
+                  {mainItem.COLOR || "-"}
+                </span>
               </div>
               <div className="flex items-baseline gap-2 min-w-0">
-                <span className="font-medium text-gray-600 whitespace-nowrap flex-shrink-0 text-sm">{t.fabric}:</span>
-                <span className="text-gray-900 break-words text-sm">{mainItem.FABRIC || "-"}</span>
+                <span className="font-medium text-gray-600 whitespace-nowrap flex-shrink-0 text-sm">
+                  {t.fabric}:
+                </span>
+                <span className="text-gray-900 break-words text-sm">
+                  {mainItem.FABRIC || "-"}
+                </span>
               </div>
               <div className="flex items-baseline gap-2 min-w-0">
-                <span className="font-medium text-gray-600 whitespace-nowrap flex-shrink-0 text-sm">{t.route}:</span>
-                <span className="text-gray-900 break-words text-sm">{mainItem.ROUTE || "-"}</span>
+                <span className="font-medium text-gray-600 whitespace-nowrap flex-shrink-0 text-sm">
+                  {t.route}:
+                </span>
+                <span className="text-gray-900 break-words text-sm">
+                  {mainItem.ROUTE || "-"}
+                </span>
               </div>
               <div className="flex items-baseline gap-2 min-w-0">
-                <span className="font-medium text-gray-600 whitespace-nowrap flex-shrink-0 text-sm">{t.grnNo}:</span>
-                <span className="text-gray-900 break-words text-sm">{mainItem.GRNNO || "-"}</span>
+                <span className="font-medium text-gray-600 whitespace-nowrap flex-shrink-0 text-sm">
+                  {t.grnNo}:
+                </span>
+                <span className="text-gray-900 break-words text-sm">
+                  {mainItem.GRNNO || "-"}
+                </span>
               </div>
               <div className="flex items-baseline gap-2 min-w-0">
-                <span className="font-medium text-gray-600 whitespace-nowrap flex-shrink-0 text-sm">{t.quantity}:</span>
+                <span className="font-medium text-gray-600 whitespace-nowrap flex-shrink-0 text-sm">
+                  {t.quantity}:
+                </span>
                 <span className="text-gray-900 break-words text-sm">
                   {totalQuantity ? totalQuantity.toFixed(2) : "0.00"}
                 </span>
               </div>
               <div className="flex items-baseline gap-2 min-w-0">
-                <span className="font-medium text-gray-600 whitespace-nowrap flex-shrink-0 text-sm">{t.partyDc}:</span>
-                <span className="text-gray-900 break-words text-sm">{mainItem.PARTYDC || "-"}</span>
+                <span className="font-medium text-gray-600 whitespace-nowrap flex-shrink-0 text-sm">
+                  {t.partyDc}:
+                </span>
+                <span className="text-gray-900 break-words text-sm">
+                  {mainItem.PARTYDC || "-"}
+                </span>
               </div>
             </div>
 
@@ -583,7 +603,7 @@ const LotPreparation = () => {
                           <td className="px-3 py-2">{item.GRNNO}</td>
                           <td className="px-3 py-2">{item.FABRIC}</td>
                           <td className="px-3 py-2">
-                            {item.BATQTY.toFixed(2)}
+                            {item.ACCEPTEDQTY.toFixed(2)}
                           </td>
                         </tr>
                       ))}
@@ -634,14 +654,14 @@ const LotPreparation = () => {
         acc[key] = {
           ...item,
           items: [item],
-          BATQTY: item.BATQTY,
+          ACCEPTEDQTY: item.ACCEPTEDQTY,
           FABRIC: new Set([item.FABRIC]),
           GRNNO: new Set([item.GRNNO]),
           hasIncomplete: !item.ENDT,
           PARTYDC: new Set([item.PARTYDC]),
         };
       } else {
-        acc[key].BATQTY += item.BATQTY;
+        acc[key].ACCEPTEDQTY += item.ACCEPTEDQTY;
         acc[key].FABRIC.add(item.FABRIC);
         acc[key].GRNNO.add(item.GRNNO);
         acc[key].PARTYDC.add(item.PARTYDC);
@@ -682,7 +702,7 @@ const LotPreparation = () => {
                     { label: t.color, value: item.COLOR },
                     { label: t.fabric, value: item.FABRIC },
                     { label: t.grnNo, value: item.GRNNO },
-                    { label: t.quantity, value: item.BATQTY.toFixed(2) },
+                    { label: t.quantity, value: item.ACCEPTEDQTY.toFixed(2) },
                     {
                       label: t.processName,
                       value: item.PROCESSNAME,
@@ -735,14 +755,14 @@ const LotPreparation = () => {
         acc[key] = {
           ...item,
           items: [item],
-          BATQTY: item.BATQTY,
+          ACCEPTEDQTY: item.ACCEPTEDQTY,
           FABRIC: new Set([item.FABRIC]),
           GRNNO: new Set([item.GRNNO]),
           hasIncomplete: !item.ENDT,
           PARTYDC: new Set([item.PARTYDC]),
         };
       } else {
-        acc[key].BATQTY += item.BATQTY;
+        acc[key].ACCEPTEDQTY += item.ACCEPTEDQTY;
         acc[key].FABRIC.add(item.FABRIC);
         acc[key].GRNNO.add(item.GRNNO);
         acc[key].PARTYDC.add(item.PARTYDC);
@@ -772,12 +792,22 @@ const LotPreparation = () => {
                   <th className="text-left px-4 py-2 min-w-[160px]">
                     {t.customer}
                   </th>
-                  <th className="text-left px-4 py-2 min-w-[160px]">{t.process}</th>
-                  <th className="text-left px-4 py-2 min-w-[160px]">{t.fabric}</th>
-                  <th className="text-left px-4 py-2 min-w-[120px]">{t.grnNo}</th>
+                  <th className="text-left px-4 py-2 min-w-[160px]">
+                    {t.process}
+                  </th>
+                  <th className="text-left px-4 py-2 min-w-[160px]">
+                    {t.fabric}
+                  </th>
+                  <th className="text-left px-4 py-2 min-w-[120px]">
+                    {t.grnNo}
+                  </th>
                   <th className="text-right px-4 py-2 w-[80px]">{t.qty}</th>
-                  <th className="text-left px-4 py-2 min-w-[120px]">{t.status}</th>
-                  <th className="text-left px-4 py-2 min-w-[100px]">{t.actions}</th>
+                  <th className="text-left px-4 py-2 min-w-[120px]">
+                    {t.status}
+                  </th>
+                  <th className="text-left px-4 py-2 min-w-[100px]">
+                    {t.actions}
+                  </th>
                 </tr>
               </thead>
               <tbody className="text-sm text-gray-800">
@@ -800,7 +830,7 @@ const LotPreparation = () => {
                     <td className="px-4 py-2">{item.FABRIC}</td>
                     <td className="px-4 py-2">{item.GRNNO}</td>
                     <td className="px-4 py-2 text-right">
-                      {item.BATQTY.toFixed(2)}
+                      {item.ACCEPTEDQTY.toFixed(2)}
                     </td>
                     <td className="px-4 py-2">
                       <span className={`status-badge ${getStatus(item)}`}>
@@ -834,7 +864,9 @@ const LotPreparation = () => {
                             title={t.markAllCompleted}
                           >
                             <FiCheckCircle size={14} />
-                            <span className="hidden md:inline">{t.complete}</span>
+                            <span className="hidden md:inline">
+                              {t.complete}
+                            </span>
                           </button>
                         )}
                       </div>
@@ -897,7 +929,8 @@ const LotPreparation = () => {
           <div className="flex items-center justify-between sm:justify-end gap-2 flex-shrink-0">
             {filteredData.length > 0 && (
               <span className="inline-flex items-center bg-green-100 text-green-700 text-xs sm:text-sm font-semibold px-2.5 sm:px-3 py-1 rounded-2xl shadow-sm whitespace-nowrap">
-                {filteredData.length} {filteredData.length === 1 ? t.lot : t.lots}
+                {filteredData.length}{" "}
+                {filteredData.length === 1 ? t.lot : t.lots}
               </span>
             )}
 

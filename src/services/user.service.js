@@ -187,8 +187,8 @@ export async function create(req, res) {
 
     const companyInserts = companyList.map((comp) =>
       connection.execute(
-        `INSERT INTO TABUSERGRID (USERID, COMPCODE)
-     VALUES (:userId, :companyId)`,
+        `INSERT INTO TABUSERGRID (TABUSERGRIDID, USERID, COMPCODE)
+     VALUES (PSSAKNIT.TABUSERGRID_SEQ.NEXTVAL, :userId, :companyId)`,
         { userId, companyId: comp.value },
         { autoCommit: false },
       ),
@@ -377,8 +377,8 @@ export async function update(req, res) {
       // Re-insert updated company list
       for (const companyId of companyList) {
         await connection.execute(
-          `INSERT INTO TABUSERGRID (USERID, COMPCODE)
-           VALUES (:userId, :companyId)`,
+          `INSERT INTO TABUSERGRID (TABUSERGRIDID, USERID, COMPCODE)
+           VALUES (PSSAKNIT.TABUSERGRID_SEQ.NEXTVAL, :userId, :companyId)`,
           { userId, companyId: companyId.value },
           { autoCommit: false },
         );
@@ -597,13 +597,14 @@ export async function createRole(req, res) {
       approval: roles.includes("APPROVAL") ? "Yes" : "No",
       revert: roles.includes("REVERT") ? "Yes" : "No",
       inspection: roles.includes("INSPECTION") ? "Yes" : "No",
+      qualityControl: roles.includes("QUALITY CONTROL") ? "Yes" : "No",
     };
 
     const tabpagetableSql = `
       INSERT INTO TABPAGE (
-        ROLEID, LOTPREPARATION, LOADING, UNLOADING, APPROVAL, REVERT, INSPECTION
+        ROLEID, LOTPREPARATION, LOADING, UNLOADING, APPROVAL, REVERT, INSPECTION , QUALITYCONTROL
       ) VALUES (
-        :roleId, :lotPreparation, :loading, :unLoading, :approval, :revert, :inspection
+        :roleId, :lotPreparation, :loading, :unLoading, :approval, :revert, :inspection , :qualityControl
       )
     `;
 
@@ -636,7 +637,7 @@ export async function getRoles(req, res) {
         p.LOADING,
         p.UNLOADING,
         p.APPROVAL,
-        p.REVERT, p.INSPECTION
+        p.REVERT, p.INSPECTION,p.QUALITYCONTROL
       FROM ROLETAB r
       LEFT JOIN TABPAGE p ON p.ROLEID = r.ROLEID
       ORDER BY r.ROLEID`,
@@ -651,6 +652,7 @@ export async function getRoles(req, res) {
       APPROVAL: row[5],
       REVERT: row[6],
       INSPECTION: row[7],
+      QUALITYCONTROL: row[8],
     }));
 
     await connection.close();
@@ -695,7 +697,8 @@ export async function updateRole(req, res) {
         UNLOADING      = :unLoading,
         APPROVAL       = :approval,
         REVERT         = :revert,
-        INSPECTION     = :inspection
+        INSPECTION     = :inspection,
+        QUALITYCONTROL = :qualityControl    
       WHERE ROLEID = :roleId`,
       {
         roleId,
@@ -705,6 +708,7 @@ export async function updateRole(req, res) {
         approval: roles.includes("APPROVAL") ? "Yes" : "No",
         revert: roles.includes("REVERT") ? "Yes" : "No",
         inspection: roles.includes("INSPECTION") ? "Yes" : "No",
+        qualityControl: roles.includes("QUALITY CONTROL") ? "Yes" : "No",
       },
     );
 
