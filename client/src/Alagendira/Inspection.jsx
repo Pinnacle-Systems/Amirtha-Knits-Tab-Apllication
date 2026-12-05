@@ -17,7 +17,7 @@ import {
 } from "react-icons/fi";
 import { MdTableChart, MdGridView } from "react-icons/md";
 import { BsCheckCircleFill } from "react-icons/bs";
-import { toast } from "react-hot-toast";
+import Swal from "sweetalert2";
 import "./LotPreparation.css";
 import InspectButton from "./InspectionButton";
 import DateTimeInputExample from "./utils";
@@ -36,6 +36,7 @@ const translations = {
     updatingLotStatus: "Updating lot status...",
     lotMarkedCompleted: "Lot marked as completed!",
     failedUpdateLot: "Failed to update lot. ",
+    pleaseSelectDateTime: "Please select Date & Time",
     filterLots: "Filter Lots",
     batchNo: "Batch No",
     customer: "Customer",
@@ -88,6 +89,7 @@ const translations = {
     updatingLotStatus: "லாட் நிலை புதுப்பிக்கப்படுகிறது...",
     lotMarkedCompleted: "லாட் முடிந்ததாக குறிக்கப்பட்டது!",
     failedUpdateLot: "லாட்டைப் புதுப்பிக்க முடியவில்லை. ",
+    pleaseSelectDateTime: "தேதி & நேரத்தைத் தேர்ந்தெடுக்கவும்",
     filterLots: "லாட்களை வடிகட்டுக",
     batchNo: "பேட்ச் எண்",
     customer: "வாடிக்கையாளர்",
@@ -142,6 +144,7 @@ const translations = {
     updatingLotStatus: "लॉट स्थिति अपडेट हो रही है...",
     lotMarkedCompleted: "लॉट पूर्ण के रूप में चिह्नित!",
     failedUpdateLot: "लॉट अपडेट करने में विफल। ",
+    pleaseSelectDateTime: "कृपया दिनांक व समय चुनें",
     filterLots: "लॉट फ़िल्टर करें",
     batchNo: "बैच नं.",
     customer: "ग्राहक",
@@ -360,10 +363,19 @@ const Inspection = () => {
     setSelectedMachine("");
     setSelectedContractor("");
     setSelectedUnContractor("");
+    setCurrentDateTime("");
   }, []);
 
   const markAsCompleted = async (lotData) => {
-    const loadingToast = toast.loading(t.updatingLotStatus);
+    if (!currentDateTime) {
+      Swal.fire({
+        icon: "warning",
+        title: "Validation Warning",
+        text: t.pleaseSelectDateTime,
+      });
+      return;
+    }
+
     try {
       const payload = {
         STDTIME: new Date(currentDateTime).toISOString(),
@@ -378,12 +390,18 @@ const Inspection = () => {
         PROCESSNAME: lotData.PROCESSNAME,
         payload,
       }).unwrap();
-      toast.success(t.lotMarkedCompleted, { id: loadingToast });
       refetch();
       closeDetailView();
+      Swal.fire({
+        icon: "success",
+        title: "Saved!",
+        text: t.lotMarkedCompleted,
+      });
     } catch (err) {
-      toast.error(t.failedUpdateLot + (err.data?.message || ""), {
-        id: loadingToast,
+      Swal.fire({
+        icon: "error",
+        title: "Save Failed",
+        text: t.failedUpdateLot + (err.data?.message || ""),
       });
       console.error("Failed to update lot:", err);
     }

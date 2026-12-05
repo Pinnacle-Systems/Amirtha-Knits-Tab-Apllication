@@ -16,7 +16,7 @@ import {
 import { MdTableChart, MdGridView } from "react-icons/md";
 import { BsThreeDotsVertical, BsCheckCircleFill } from "react-icons/bs";
 import "./LotPreparation.css";
-import { toast } from "react-hot-toast";
+import Swal from "sweetalert2";
 import { useGetContractorDetailQuery } from "../redux/services/LotDetailData";
 import { useLanguage } from "../Context/LanguageContext";
 import { InvalidateQualityControl } from "../redux/Dispatch/InvalidateQualityControl";
@@ -377,13 +377,16 @@ const LotPreparation = () => {
   };
 
   const markAsCompleted = async (lotData) => {
-    const loadingToast = toast.loading(t.updatingLotStatus);
+    if (!selectedContractor) {
+      Swal.fire({
+        icon: "warning",
+        title: "Validation Warning",
+        text: t.pleaseSelectContractor,
+      });
+      return;
+    }
 
     try {
-      if (!selectedContractor) {
-        toast.error(t.pleaseSelectContractor);
-        return;
-      }
       await updateLot({
         ...lotData,
         status: "COMPLETED",
@@ -391,12 +394,20 @@ const LotPreparation = () => {
         CONTRACTORNAME: selectedContractor,
       }).unwrap();
 
-      toast.success(t.lotMarkedCompleted, { id: loadingToast });
       InvalidateQualityControl();
       refetch();
       closeDetailView();
+      Swal.fire({
+        icon: "success",
+        title: "Saved!",
+        text: t.lotMarkedCompleted,
+      });
     } catch (err) {
-      toast.error(t.failedToUpdateLot, { id: loadingToast });
+      Swal.fire({
+        icon: "error",
+        title: "Save Failed",
+        text: err?.data?.message || t.failedToUpdateLot,
+      });
       console.error("Failed to update lot:", err);
     }
   };

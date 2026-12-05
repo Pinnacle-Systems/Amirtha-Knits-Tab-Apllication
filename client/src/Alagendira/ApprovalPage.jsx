@@ -17,7 +17,7 @@ import {
 } from "react-icons/fi";
 import { MdTableChart, MdGridView } from "react-icons/md";
 import { BsCheckCircleFill } from "react-icons/bs";
-import { toast } from "react-hot-toast";
+import Swal from "sweetalert2";
 import "./LotPreparation.css";
 import ApproveButton from "./ApproveButton";
 import DateTimeInputExample from "./utils";
@@ -194,6 +194,7 @@ const ApprovalPreparation = () => {
     setSelectedMachine("");
     setSelectedContractor("");
     setSelectedUnContractor("");
+    setCurrentDateTime("");
   }, []);
 
   const formatDate = useCallback((dateString) => {
@@ -207,7 +208,15 @@ const ApprovalPreparation = () => {
   }, []);
 
   const markAsCompleted = async (lotData) => {
-    const loadingToast = toast.loading("Updating lot status...");
+    if (!currentDateTime) {
+      Swal.fire({
+        icon: "warning",
+        title: "Validation Warning",
+        text: "Please select Date & Time",
+      });
+      return;
+    }
+
     try {
       const payload = {
         STDTIME: new Date(currentDateTime).toISOString(),
@@ -217,12 +226,18 @@ const ApprovalPreparation = () => {
       console.log("Submitting payload:", payload);
 
       await updateLot({ ...lotData, id: lotData?.[0]?.IID, payload }).unwrap();
-      toast.success("Lot marked as completed!", { id: loadingToast });
       refetch();
       closeDetailView();
+      Swal.fire({
+        icon: "success",
+        title: "Saved!",
+        text: "Lot marked as completed!",
+      });
     } catch (err) {
-      toast.error("Failed to update lot. " + (err.data?.message || ""), {
-        id: loadingToast,
+      Swal.fire({
+        icon: "error",
+        title: "Save Failed",
+        text: "Failed to update lot. " + (err.data?.message || ""),
       });
       console.error("Failed to update lot:", err);
     }

@@ -21,7 +21,7 @@ import {
 } from "react-icons/fi";
 import { MdTableChart, MdGridView } from "react-icons/md";
 import { BsCheckCircleFill } from "react-icons/bs";
-import { toast } from "react-hot-toast";
+import Swal from "sweetalert2";
 import "./LotPreparation.css";
 import DateTimeInputExample, { getRailwayTime24 } from "./utils";
 import { useLanguage } from "../Context/LanguageContext";
@@ -36,7 +36,7 @@ const translations = {
     retry: "Retry",
     dataFormatError: "Data Format Error",
     unexpectedStatus: "Received unexpected status code:",
-    selectMachineContractor: "Please select both Machine and Contractor",
+    selectMachineContractor: "Please select UnLoading Contractor and Date & Time",
     updatingLotStatus: "Updating lot status...",
     lotMarkedCompleted: "Lot marked as completed!",
     failedUpdateLot: "Failed to update lot. ",
@@ -115,7 +115,7 @@ const translations = {
     dataFormatError: "தரவு வடிவமைப்பு பிழை",
     unexpectedStatus: "எதிர்பாராத நிலைக் குறியீடு:",
     selectMachineContractor:
-      "இயந்திரம் மற்றும் ஒப்பந்ததாரர் இரண்டையும் தேர்ந்தெடுக்கவும்",
+      "அன்லோடிங் ஒப்பந்ததாரர் மற்றும் தேதி & நேரத்தைத் தேர்ந்தெடுக்கவும்",
     updatingLotStatus: "லாட் நிலை புதுப்பிக்கப்படுகிறது...",
     lotMarkedCompleted: "லாட் முடிந்ததாக குறிக்கப்பட்டது!",
     failedUpdateLot: "லாட்டைப் புதுப்பிக்க முடியவில்லை. ",
@@ -195,7 +195,7 @@ const translations = {
     retry: "पुनः प्रयास करें",
     dataFormatError: "डेटा प्रारूप त्रुटि",
     unexpectedStatus: "अप्रत्याशित स्थिति कोड प्राप्त हुआ:",
-    selectMachineContractor: "कृपया मशीन और ठेकेदार दोनों चुनें",
+    selectMachineContractor: "कृपया अनलोडिंग ठेकेदार और दिनांक व समय चुनें",
     updatingLotStatus: "लॉट स्थिति अपडेट हो रही है...",
     lotMarkedCompleted: "लॉट पूर्ण के रूप में चिह्नित!",
     failedUpdateLot: "लॉट अपडेट करने में विफल। ",
@@ -463,6 +463,7 @@ const UnLoadingPreparation = () => {
     setSelectedMachine("");
     setSelectedContractor("");
     setSelectedUnContractor("");
+    setCurrentDateTime("");
   }, []);
   const matchedItem = apiResponse?.data.filter((item) =>
     selectedLot?.some(
@@ -472,12 +473,15 @@ const UnLoadingPreparation = () => {
   );
 
   const markAsCompleted = async (lotData) => {
-    if (!selectedUnContractor) {
-      toast.error(t.selectMachineContractor);
+    if (!selectedUnContractor || !currentDateTime) {
+      Swal.fire({
+        icon: "warning",
+        title: "Validation Warning",
+        text: t.selectMachineContractor,
+      });
       return;
     }
 
-    const loadingToast = toast.loading(t.updatingLotStatus);
     try {
       const payload = {
         CONTRACTORNAME: selectedUnContractor,
@@ -490,12 +494,18 @@ const UnLoadingPreparation = () => {
       console.log("Submitting payload:", payload);
 
       await updateLot({ ...lotData, id: lotData.IID, payload }).unwrap();
-      toast.success(t.lotMarkedCompleted, { id: loadingToast });
       refetch();
       closeDetailView();
+      Swal.fire({
+        icon: "success",
+        title: "Saved!",
+        text: t.lotMarkedCompleted,
+      });
     } catch (err) {
-      toast.error(t.failedUpdateLot + (err.data?.message || ""), {
-        id: loadingToast,
+      Swal.fire({
+        icon: "error",
+        title: "Save Failed",
+        text: t.failedUpdateLot + (err.data?.message || ""),
       });
       console.error("Failed to update lot:", err);
     }
@@ -653,14 +663,20 @@ const UnLoadingPreparation = () => {
           showStopForm: false,
         }));
 
-        toast.success(
-          machineStatus.isStopped ? t.machineStarted : t.machineStopped,
-        );
+        Swal.fire({
+          icon: "success",
+          title: "Success!",
+          text: machineStatus.isStopped ? t.machineStarted : t.machineStopped,
+        });
       } catch (error) {
         console.error("Failed to update machine status:", error);
-        toast.error(
-          machineStatus.isStopped ? t.failedStartMachine : t.failedStopMachine,
-        );
+        Swal.fire({
+          icon: "error",
+          title: "Failed",
+          text: machineStatus.isStopped
+            ? t.failedStartMachine
+            : t.failedStopMachine,
+        });
       }
     };
 

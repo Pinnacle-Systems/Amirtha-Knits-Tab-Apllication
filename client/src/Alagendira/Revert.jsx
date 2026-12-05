@@ -17,7 +17,7 @@ import {
 } from "react-icons/fi";
 import { MdTableChart, MdGridView } from "react-icons/md";
 import { BsCheckCircleFill } from "react-icons/bs";
-import { toast } from "react-hot-toast";
+import Swal from "sweetalert2";
 import "./LotPreparation.css";
 import RevertButton from "./RevertButton";
 import DateTimeInputExample from "./utils";
@@ -74,6 +74,7 @@ const translations = {
     updatingLotStatus: "Updating lot status...",
     lotMarkedCompleted: "Lot marked as completed!",
     failedToUpdateLot: "Failed to update lot. ",
+    pleaseSelectDateTime: "Please select Date & Time",
   },
   ta: {
     searchPlaceholder: "லாட்களைத் தேடுங்கள்...",
@@ -125,6 +126,7 @@ const translations = {
     updatingLotStatus: "லாட் நிலை புதுப்பிக்கப்படுகிறது...",
     lotMarkedCompleted: "லாட் முடிந்ததாகக் குறிக்கப்பட்டது!",
     failedToUpdateLot: "லாட்டைப் புதுப்பிக்க முடியவில்லை. ",
+    pleaseSelectDateTime: "தேதி & நேரத்தைத் தேர்ந்தெடுக்கவும்",
   },
   hi: {
     searchPlaceholder: "लॉट खोजें...",
@@ -176,6 +178,7 @@ const translations = {
     updatingLotStatus: "लॉट स्थिति अपडेट हो रही है...",
     lotMarkedCompleted: "लॉट पूर्ण के रूप में चिह्नित!",
     failedToUpdateLot: "लॉट अपडेट करने में विफल। ",
+    pleaseSelectDateTime: "कृपया दिनांक व समय चुनें",
   },
 };
 
@@ -355,10 +358,19 @@ const Revert = () => {
     setSelectedMachine("");
     setSelectedContractor("");
     setSelectedUnContractor("");
+    setCurrentDateTime("");
   }, []);
 
   const markAsCompleted = async (lotData) => {
-    const loadingToast = toast.loading(t.updatingLotStatus);
+    if (!currentDateTime) {
+      Swal.fire({
+        icon: "warning",
+        title: "Validation Warning",
+        text: t.pleaseSelectDateTime,
+      });
+      return;
+    }
+
     try {
       const payload = {
         STDTIME: new Date(currentDateTime).toISOString(),
@@ -373,12 +385,18 @@ const Revert = () => {
         PROCESSNAME: lotData.PROCESSNAME,
         payload,
       }).unwrap();
-      toast.success(t.lotMarkedCompleted, { id: loadingToast });
       refetch();
       closeDetailView();
+      Swal.fire({
+        icon: "success",
+        title: "Saved!",
+        text: t.lotMarkedCompleted,
+      });
     } catch (err) {
-      toast.error(t.failedToUpdateLot + (err.data?.message || ""), {
-        id: loadingToast,
+      Swal.fire({
+        icon: "error",
+        title: "Save Failed",
+        text: t.failedToUpdateLot + (err.data?.message || ""),
       });
       console.error("Failed to update lot:", err);
     }
@@ -492,7 +510,7 @@ const Revert = () => {
       : (mainItem.ACCEPTEDQTY ?? mainItem.BATQTY);
     return (
       <div
-        className="fixed inset-0 bg-black bg-opacity-40 z-50 flex justify-center items-start py-20 px-4 overflow-y-auto"
+        className="fixed inset-0 bg-black bg-opacity-40 z-50 flex justify-center items-center p-4 overflow-y-auto"
         onClick={closeDetailView}
       >
         <div

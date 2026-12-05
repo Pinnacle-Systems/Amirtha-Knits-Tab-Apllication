@@ -18,7 +18,7 @@ import {
 } from "react-icons/fi";
 import { MdTableChart, MdGridView } from "react-icons/md";
 import { BsCheckCircleFill } from "react-icons/bs";
-import { toast } from "react-hot-toast";
+import Swal from "sweetalert2";
 import "./LotPreparation.css";
 import DateTimeInputExample, { getRailwayTime24 } from "./utils";
 import { useLanguage } from "../Context/LanguageContext";
@@ -84,7 +84,7 @@ const translations = {
     clearFilters: "Clear Filters",
     updatingLotStatus: "Updating lot status...",
     pleaseSelectMachineAndContractor:
-      "Please select both Machine and Contractor",
+      "Please select Machine, Contractor, and Date & Time",
     lotMarkedCompleted: "Lot marked as completed!",
     failedToUpdateLot: "Failed to update lot. ",
   },
@@ -148,7 +148,7 @@ const translations = {
     clearFilters: "வடிகட்டிகளை அழிக்கவும்",
     updatingLotStatus: "லாட் நிலை புதுப்பிக்கப்படுகிறது...",
     pleaseSelectMachineAndContractor:
-      "இயந்திரம் மற்றும் ஒப்பந்தக்காரர் இரண்டையும் தேர்ந்தெடுக்கவும்",
+      "இயந்திரம், ஒப்பந்தக்காரர் மற்றும் தேதி & நேரத்தைத் தேர்ந்தெடுக்கவும்",
     lotMarkedCompleted: "லாட் முடிந்ததாகக் குறிக்கப்பட்டது!",
     failedToUpdateLot: "லாட்டைப் புதுப்பிக்க முடியவில்லை. ",
   },
@@ -211,7 +211,8 @@ const translations = {
     tryAdjusting: "अपनी खोज या फ़िल्टर समायोजित करने का प्रयास करें",
     clearFilters: "फ़िल्टर साफ़ करें",
     updatingLotStatus: "लॉट स्थिति अपडेट हो रही है...",
-    pleaseSelectMachineAndContractor: "कृपया मशीन और ठेकेदार दोनों का चयन करें",
+    pleaseSelectMachineAndContractor:
+      "कृपया मशीन, ठेकेदार और दिनांक व समय का चयन करें",
     lotMarkedCompleted: "लॉट पूर्ण के रूप में चिह्नित!",
     failedToUpdateLot: "लॉट अपडेट करने में विफल। ",
   },
@@ -404,15 +405,18 @@ const LoadingPreparation = () => {
     setSelectedLot(null);
     setSelectedMachine("");
     setSelectedContractor("");
+    setCurrentDateTime("");
   }, []);
 
   const markAsCompleted = async (lotData) => {
-    if (!selectedMachine || !selectedContractor) {
-      toast.error(t.pleaseSelectMachineAndContractor);
+    if (!selectedMachine || !selectedContractor || !currentDateTime) {
+      Swal.fire({
+        icon: "warning",
+        title: "Validation Warning",
+        text: t.pleaseSelectMachineAndContractor,
+      });
       return;
     }
-
-    const loadingToast = toast.loading(t.updatingLotStatus);
 
     try {
       const payload = {
@@ -426,12 +430,18 @@ const LoadingPreparation = () => {
 
       await updateLot({ ...lotData, id: lotData.IID, payload }).unwrap();
 
-      toast.success(t.lotMarkedCompleted, { id: loadingToast });
       refetch();
       closeDetailView();
+      Swal.fire({
+        icon: "success",
+        title: "Saved!",
+        text: t.lotMarkedCompleted,
+      });
     } catch (err) {
-      toast.error(t.failedToUpdateLot + (err.data?.message || ""), {
-        id: loadingToast,
+      Swal.fire({
+        icon: "error",
+        title: "Save Failed",
+        text: t.failedToUpdateLot + (err.data?.message || ""),
       });
       console.error("Failed to update lot:", err);
     }
