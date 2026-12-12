@@ -56,6 +56,7 @@ const translations = {
     allItemsInBatch: "All Items in This Batch",
     contractor: "Contractor",
     remarks: "Remarks",
+    remarksPlaceholder: "Enter remarks (optional)",
     editDetails: "Edit Details",
     select: "Select",
     acceptedQty: "Accepted Qty",
@@ -115,6 +116,7 @@ const translations = {
     allItemsInBatch: "இந்த தொகுதியில் உள்ள அனைத்து உருப்படிகளும்",
     contractor: "ஒப்பந்தக்காரர்",
     remarks: "குறிப்புகள்",
+    remarksPlaceholder: "குறிப்புகளை உள்ளிடவும் (விருப்பத்தேர்வு)",
     editDetails: "விவரங்களைத் திருத்தவும்",
     select: "தேர்ந்தெடு",
     acceptedQty: "ஏற்கப்பட்ட அளவு",
@@ -171,6 +173,7 @@ const translations = {
     allItemsInBatch: "इस बैच के सभी आइटम",
     contractor: "ठेकेदार",
     remarks: "टिप्पणियाँ",
+    remarksPlaceholder: "टिप्पणी दर्ज करें (वैकल्पिक)",
     editDetails: "विवरण संपादित करें",
     select: "चुनें",
     acceptedQty: "स्वीकृत मात्रा",
@@ -376,6 +379,7 @@ const QualityControl = () => {
       ...lot,
       acceptedQty: lot?.ACCEPTEDQTY ?? "",
       rejectedQty: lot?.REJECTEDQTY ?? "",
+      remarks: lot?.REMARKS ?? "",
     });
   };
 
@@ -420,6 +424,7 @@ const QualityControl = () => {
         IID: lotData?.IID,
         acceptedQty: lotData?.acceptedQty,
         rejectedQty: lotData?.rejectedQty,
+        remarks: lotData?.remarks,
         loggedUser,
         userName,
         docId,
@@ -664,12 +669,23 @@ const QualityControl = () => {
               </p>
             )}
 
-            {selectedLot.REMARKS && (
-              <div className="remarks-section">
-                <span className="detail-label">{t.remarks}</span>
-                <p className="remarks-text">{selectedLot.REMARKS}</p>
-              </div>
-            )}
+            <div className="mt-3">
+              <label className="block font-medium text-gray-600 text-sm mb-1">
+                {t.remarks}
+              </label>
+              <textarea
+                rows={2}
+                value={selectedLot.remarks ?? ""}
+                onChange={(e) =>
+                  setSelectedLot((prev) => ({
+                    ...prev,
+                    remarks: e.target.value,
+                  }))
+                }
+                placeholder={t.remarksPlaceholder}
+                className="w-full border border-black rounded-lg px-2 py-1 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#2BA94C]"
+              />
+            </div>
           </div>
           <div className="detail-view-actions">
             <button
