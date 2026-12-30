@@ -12,7 +12,7 @@ export async function get(req, res) {
           FROM GTLOTDETAILS ZZ
           WHERE ZZ.BATCHNO = A.BATCHNO
             AND ZZ.ROUTE = A.ROUTE
-            AND ZZ.FABRIC = A.FABRIC
+            AND (ZZ.FABRIC = A.FABRIC OR ZZ.STYLEITEM = A.STYLEITEM)
             AND ZZ.SNO = (A.SNO - 1)
             AND ROWNUM = 1  -- Ensures single row
         ) AS FROMPROCESS
@@ -22,23 +22,23 @@ export async function get(req, res) {
         AND A.SNO = (
           SELECT MAX(SNO)  -- Aggregate handles multiple rows
           FROM (
-            SELECT MAX(AA.SNO) + 1 AS SNO, AA.BATCHNO, AA.GRNNO, AA.ROUTE, AA.FABRIC
+            SELECT MAX(AA.SNO) + 1 AS SNO, AA.BATCHNO, AA.GRNNO, AA.ROUTE, AA.FABRIC, AA.STYLEITEM
             FROM GTLOTDETAILS AA
             WHERE AA.STATUS IN ('COMPLETED', 'UNLOADING')
               AND AA.PROCESSNAME <> 'DYEING'
-            GROUP BY AA.BATCHNO, AA.GRNNO, AA.ROUTE, AA.FABRIC
+            GROUP BY AA.BATCHNO, AA.GRNNO, AA.ROUTE, AA.FABRIC, AA.STYLEITEM
             UNION ALL
-            SELECT MAX(AA.SNO) + 1 AS SNO, AA.BATCHNO, AA.GRNNO, AA.ROUTE, AA.FABRIC
+            SELECT MAX(AA.SNO) + 1 AS SNO, AA.BATCHNO, AA.GRNNO, AA.ROUTE, AA.FABRIC, AA.STYLEITEM
             FROM GTLOTDETAILS AA
             WHERE AA.STATUS IN ('COMPLETED', 'UNLOADING')
               AND AA.PROCESSNAME = 'DYEING'
               AND AA.APPROVED = 'APPROVED'
-            GROUP BY AA.BATCHNO, AA.GRNNO, AA.ROUTE, AA.FABRIC
+            GROUP BY AA.BATCHNO, AA.GRNNO, AA.ROUTE, AA.FABRIC, AA.STYLEITEM
           ) AA
           WHERE AA.BATCHNO = A.BATCHNO
             AND AA.GRNNO = A.GRNNO
             AND AA.ROUTE = A.ROUTE
-            AND AA.FABRIC = A.FABRIC
+            AND (AA.FABRIC = A.FABRIC OR AA.STYLEITEM = A.STYLEITEM)
         )
       ORDER BY CUSTNAME, BATCHNO, GRNNO, ROUTE, FABRIC
     `;
