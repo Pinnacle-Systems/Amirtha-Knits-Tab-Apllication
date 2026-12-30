@@ -124,7 +124,7 @@ export async function updateLotDetail(req, res) {
     connection = await getConnection(res);
 
     const lotCheckResult = await connection.execute(
-      `SELECT BATQTY, BATCHNO, GRNNO, FABRIC, COLOR, ROUTE, COMPCODE FROM GTLOTDETAILS WHERE IID = :IID`,
+      `SELECT BATQTY, BATCHNO, GRNNO, FABRIC, COLOR, ROUTE, COMPCODE, STYLEITEM FROM GTLOTDETAILS WHERE IID = :IID`,
       { IID: Number(IID) },
     );
 
@@ -135,8 +135,16 @@ export async function updateLotDetail(req, res) {
       });
     }
 
-    const [rawBatQty, batchNo, grnNo, fabric, color, route, compCode] =
-      lotCheckResult.rows[0];
+    const [
+      rawBatQty,
+      batchNo,
+      grnNo,
+      fabric,
+      color,
+      route,
+      compCode,
+      styleItem,
+    ] = lotCheckResult.rows[0];
     const batQty = Number(rawBatQty ?? 0);
     const totalEntered = (parsedAcceptedQty ?? 0) + (parsedRejectedQty ?? 0);
 
@@ -160,6 +168,7 @@ export async function updateLotDetail(req, res) {
            BATCHNO = :batchNo
            AND ((:grnNo IS NULL AND GRNNO IS NULL) OR GRNNO = :grnNo)
            AND ((:fabric IS NULL AND FABRIC IS NULL) OR FABRIC = :fabric)
+           AND ((:styleItem IS NULL AND STYLEITEM IS NULL) OR STYLEITEM = :styleItem)
            AND ((:color IS NULL AND COLOR IS NULL) OR COLOR = :color)
            AND ((:route IS NULL AND ROUTE IS NULL) OR ROUTE = :route)
            AND ((:compCode IS NULL AND COMPCODE IS NULL) OR COMPCODE = :compCode)
@@ -171,6 +180,7 @@ export async function updateLotDetail(req, res) {
       batchNo,
       grnNo,
       fabric,
+      styleItem,
       color,
       route,
       compCode,
@@ -231,7 +241,7 @@ export async function updateLotDetail(req, res) {
             DTFABSTKMASTID, LOTID,
             FINYR, COMPCODE, DOCID, DOCDATE, CUSTNAME, CUSTDCDATE, CUSTDCNO, GRNNO, GARPROCESS, FABTYPE, ORGTYPE, FABRIC, COUNTS, DIA, BIN, FABWIDTH, FABGSM, LOTNO,
             UOM, PORM, QTY, RATE, REMARKS, LOCID, STOREID, TAXRATE, COMPNAME, PREVPROCESS, DETAILID, TRANSTYPE, COLOR,
-            ORDTYPE, PROTYPE, GSM, PBUYER, STOCKQTY, AMOUNT, ROLL, DORFTYPE, CREATED_ON, CREATED_BY
+            ORDTYPE, PROTYPE, GSM, PBUYER, STOCKQTY, AMOUNT, ROLL, DORFTYPE, STYLEITEM, PCSBITS, CREATED_ON, CREATED_BY
           )
           SELECT
             DTFABSTKMAST_SEQ.NEXTVAL, :LOTID,
@@ -239,7 +249,7 @@ export async function updateLotDetail(req, res) {
             B.FABRICTYPE1, B.ORGTYPE1, F.FABNAME, G.COUNTS, B.DIA1, B.BINNO1, B.FWIDTH1, B.FGSM1, B.LOTNO1, H.UNITNAME,
             'P', :QTY, B.RATE1, A.REMARKS, B.LOCID1, B.STOREID1, B.TAXRATE1, A.COMPNAME, B.PREVPRO1,
             0, 'REJECTION', J.COLORNAME,
-            B.OTYPE2, B.PROTYPE1, B.GSM1, B.PBUYER1, :QTY, B.RATE1 * :QTY, B.ROLLS, A.BATCHTYPE, SYSDATE, :CREATED_BY
+            B.OTYPE2, B.PROTYPE1, B.GSM1, B.PBUYER1, :QTY, B.RATE1 * :QTY, B.ROLLS, A.BATCHTYPE, B.STYLEITEM, B.PCSBITS, SYSDATE, :CREATED_BY
           FROM DTGPLANNING A
           JOIN GTBATCHCREDET B ON B.DTGPLANNINGID = A.DTGPLANNINGID
           LEFT JOIN GTFINANCIALYEAR C ON C.GTFINANCIALYEARID = A.FINYR
@@ -251,7 +261,7 @@ export async function updateLotDetail(req, res) {
           LEFT JOIN GTCOLORMAST J ON J.GTCOLORMASTID = B.COLOR1
           WHERE A.DOCID = :BATCHNO
             AND B.GRNNO1 = :GRNNO
-            AND F.FABNAME = :FABRIC
+            AND (F.FABNAME = :FABRIC OR B.STYLEITEM = :STYLEITEM)
             AND (:COLOR IS NULL OR J.COLORNAME = :COLOR)
             AND ROWNUM = 1
         `;
@@ -266,6 +276,7 @@ export async function updateLotDetail(req, res) {
             BATCHNO: batchNo,
             GRNNO: grnNo,
             FABRIC: fabric,
+            STYLEITEM: styleItem,
             COLOR: color,
           },
           { autoCommit: false },
@@ -328,7 +339,7 @@ export async function updateLotDetail(req, res) {
             DTPROISSSTOCKID, LOTID,
             FINYEAR, COMPCODE, DOCID, DOCDATE, CUSTNAME, CUSTDCDATE, CUSTDCNO, GRNNO, GARPROCESS, FABTYPE, ORGTYPE, FABRIC, COUNTS, DIA, BIN, FWIDTH, FGSM, LOTNO,
             UOM, PORM, QTY, RATE, REMARKS, LOCID, STOREID, TAXRATE, COMPNAME, DETAILID, TRANSTYPE, COLOR, ROUTE, BIOWASH, EDGECUM, SOFTNER,
-            PRINTLOT, ORDERTYPE, PROTYPE, GSM, PBUYER, BATCHNO, RACKNO, STOCKQTY, DORFTYPE, CREATED_ON, CREATED_BY
+            PRINTLOT, ORDERTYPE, PROTYPE, GSM, PBUYER, BATCHNO, RACKNO, STOCKQTY, DORFTYPE, STYLEITEM, PCSBITS, CREATED_ON, CREATED_BY
           )
           SELECT
             DTPROISSSTOCK_SEQ.NEXTVAL, :LOTID,
@@ -336,7 +347,7 @@ export async function updateLotDetail(req, res) {
             B.FABRICTYPE1, B.ORGTYPE1, F.FABNAME, G.COUNTS, B.DIA1, B.BINNO1, B.FWIDTH1, B.FGSM1, B.LOTNO1, H.UNITNAME,
             'M', :QTY, B.RATE1, A.REMARKS, B.LOCID1, B.STOREID1, B.TAXRATE1, A.COMPNAME,
             0, 'REJECTION', J.COLORNAME, B.ROUTE1, B.BIOWASH1, B.EDGECUM1, B.SOFTNER1, B.PRINTLOT1, B.OTYPE2, B.PROTYPE1, B.GSM1, B.PBUYER1, A.DOCID, B.RACKNO1,
-            :QTY, A.BATCHTYPE, SYSDATE, :CREATED_BY
+            :QTY, A.BATCHTYPE, B.STYLEITEM, B.PCSBITS, SYSDATE, :CREATED_BY
           FROM DTGPLANNING A
           JOIN GTBATCHCREDET B ON B.DTGPLANNINGID = A.DTGPLANNINGID
           LEFT JOIN GTFINANCIALYEAR C ON C.GTFINANCIALYEARID = A.FINYR
@@ -348,7 +359,7 @@ export async function updateLotDetail(req, res) {
           LEFT JOIN GTCOLORMAST J ON J.GTCOLORMASTID = B.COLOR1
           WHERE A.DOCID = :BATCHNO
             AND B.GRNNO1 = :GRNNO
-            AND F.FABNAME = :FABRIC
+            AND (F.FABNAME = :FABRIC OR B.STYLEITEM = :STYLEITEM)
             AND (:COLOR IS NULL OR J.COLORNAME = :COLOR)
             AND ROWNUM = 1
         `;
@@ -363,6 +374,7 @@ export async function updateLotDetail(req, res) {
             BATCHNO: batchNo,
             GRNNO: grnNo,
             FABRIC: fabric,
+            STYLEITEM: styleItem,
             COLOR: color,
           },
           { autoCommit: false },
