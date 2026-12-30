@@ -38,6 +38,7 @@ const translations = {
     process: "Process",
     processName: "Process Name",
     fabric: "Fabric",
+    styleItem: "Style Item",
     color: "Color",
     route: "Route",
     grnNo: "GRN No",
@@ -94,6 +95,7 @@ const translations = {
     process: "செயல்முறை",
     processName: "செயல்முறை பெயர்",
     fabric: "துணி",
+    styleItem: "ஸ்டைல் ஐட்டம்",
     color: "நிறம்",
     route: "பாதை",
     grnNo: "GRN எண்",
@@ -146,6 +148,7 @@ const translations = {
     process: "प्रक्रिया",
     processName: "प्रक्रिया का नाम",
     fabric: "कपड़ा",
+    styleItem: "स्टाइल आइटम",
     color: "रंग",
     route: "मार्ग",
     grnNo: "GRN नं.",
@@ -253,7 +256,8 @@ const LotPreparation = () => {
             lot?.CUSTNAME?.toLowerCase?.().includes(
               searchQuery.toLowerCase(),
             ) ||
-            lot?.FABRIC?.toLowerCase?.().includes(searchQuery.toLowerCase());
+            lot?.FABRIC?.toLowerCase?.().includes(searchQuery.toLowerCase()) ||
+            lot?.STYLEITEM?.toLowerCase?.().includes(searchQuery.toLowerCase());
 
           const batchNoMatch =
             !filters.batchNo ||
@@ -267,7 +271,10 @@ const LotPreparation = () => {
             );
           const fabricMatch =
             !filters.fabric ||
-            lot?.FABRIC?.toLowerCase?.().includes(filters.fabric.toLowerCase());
+            lot?.FABRIC?.toLowerCase?.().includes(filters.fabric.toLowerCase()) ||
+            lot?.STYLEITEM?.toLowerCase?.().includes(
+              filters.fabric.toLowerCase(),
+            );
           const statusMatch =
             !filters.status ||
             (filters.status === "completed" ? lot.ENDT : !lot.ENDT);
@@ -562,6 +569,14 @@ const LotPreparation = () => {
               </div>
               <div className="flex items-baseline gap-2 min-w-0">
                 <span className="font-medium text-gray-600 whitespace-nowrap flex-shrink-0 text-sm">
+                  {t.styleItem}:
+                </span>
+                <span className="text-gray-900 break-words text-sm">
+                  {mainItem.STYLEITEM || "-"}
+                </span>
+              </div>
+              <div className="flex items-baseline gap-2 min-w-0">
+                <span className="font-medium text-gray-600 whitespace-nowrap flex-shrink-0 text-sm">
                   {t.route}:
                 </span>
                 <span className="text-gray-900 break-words text-sm">
@@ -605,6 +620,7 @@ const LotPreparation = () => {
                       <tr>
                         <th className="px-3 py-2 text-left">{t.grnNo}</th>
                         <th className="px-3 py-2 text-left">{t.fabric}</th>
+                        <th className="px-3 py-2 text-left">{t.styleItem}</th>
                         <th className="px-3 py-2 text-left">{t.quantity}</th>
                       </tr>
                     </thead>
@@ -613,6 +629,7 @@ const LotPreparation = () => {
                         <tr key={index} className="hover:bg-gray-50">
                           <td className="px-3 py-2">{item.GRNNO}</td>
                           <td className="px-3 py-2">{item.FABRIC}</td>
+                          <td className="px-3 py-2">{item.STYLEITEM}</td>
                           <td className="px-3 py-2">
                             {item.ACCEPTEDQTY.toFixed(2)}
                           </td>
@@ -666,14 +683,16 @@ const LotPreparation = () => {
           ...item,
           items: [item],
           ACCEPTEDQTY: item.ACCEPTEDQTY,
-          FABRIC: new Set([item.FABRIC]),
+          FABRIC: new Set(item.FABRIC ? [item.FABRIC] : []),
+          STYLEITEM: new Set(item.STYLEITEM ? [item.STYLEITEM] : []),
           GRNNO: new Set([item.GRNNO]),
           hasIncomplete: !item.ENDT,
           PARTYDC: new Set([item.PARTYDC]),
         };
       } else {
         acc[key].ACCEPTEDQTY += item.ACCEPTEDQTY;
-        acc[key].FABRIC.add(item.FABRIC);
+        if (item.FABRIC) acc[key].FABRIC.add(item.FABRIC);
+        if (item.STYLEITEM) acc[key].STYLEITEM.add(item.STYLEITEM);
         acc[key].GRNNO.add(item.GRNNO);
         acc[key].PARTYDC.add(item.PARTYDC);
         acc[key].items.push(item);
@@ -685,6 +704,7 @@ const LotPreparation = () => {
     const processedData = Object.values(groupedData).map((group) => ({
       ...group,
       FABRIC: Array.from(group.FABRIC).join(", "),
+      STYLEITEM: Array.from(group.STYLEITEM).join(", "),
       GRNNO: Array.from(group.GRNNO).join(", "),
       PARTYDC: Array.from(group.PARTYDC).join(", "),
     }));
@@ -712,6 +732,7 @@ const LotPreparation = () => {
                     { label: t.customer, value: item.CUSTNAME },
                     { label: t.color, value: item.COLOR },
                     { label: t.fabric, value: item.FABRIC },
+                    { label: t.styleItem, value: item.STYLEITEM },
                     { label: t.grnNo, value: item.GRNNO },
                     { label: t.quantity, value: item.ACCEPTEDQTY.toFixed(2) },
                     {
@@ -767,14 +788,16 @@ const LotPreparation = () => {
           ...item,
           items: [item],
           ACCEPTEDQTY: item.ACCEPTEDQTY,
-          FABRIC: new Set([item.FABRIC]),
+          FABRIC: new Set(item.FABRIC ? [item.FABRIC] : []),
+          STYLEITEM: new Set(item.STYLEITEM ? [item.STYLEITEM] : []),
           GRNNO: new Set([item.GRNNO]),
           hasIncomplete: !item.ENDT,
           PARTYDC: new Set([item.PARTYDC]),
         };
       } else {
         acc[key].ACCEPTEDQTY += item.ACCEPTEDQTY;
-        acc[key].FABRIC.add(item.FABRIC);
+        if (item.FABRIC) acc[key].FABRIC.add(item.FABRIC);
+        if (item.STYLEITEM) acc[key].STYLEITEM.add(item.STYLEITEM);
         acc[key].GRNNO.add(item.GRNNO);
         acc[key].PARTYDC.add(item.PARTYDC);
         acc[key].items.push(item);
@@ -786,6 +809,7 @@ const LotPreparation = () => {
     const processedData = Object.values(groupedData).map((group) => ({
       ...group,
       FABRIC: Array.from(group.FABRIC).join(", "),
+      STYLEITEM: Array.from(group.STYLEITEM).join(", "),
       GRNNO: Array.from(group.GRNNO).join(", "),
       PARTYDC: Array.from(group.PARTYDC).join(", "),
     }));
@@ -808,6 +832,9 @@ const LotPreparation = () => {
                   </th>
                   <th className="text-left px-4 py-2 min-w-[160px]">
                     {t.fabric}
+                  </th>
+                  <th className="text-left px-4 py-2 min-w-[160px]">
+                    {t.styleItem}
                   </th>
                   <th className="text-left px-4 py-2 min-w-[120px]">
                     {t.grnNo}
@@ -839,6 +866,7 @@ const LotPreparation = () => {
                       {item.PROCESSNAME}
                     </td>
                     <td className="px-4 py-2">{item.FABRIC}</td>
+                    <td className="px-4 py-2">{item.STYLEITEM}</td>
                     <td className="px-4 py-2">{item.GRNNO}</td>
                     <td className="px-4 py-2 text-right">
                       {item.ACCEPTEDQTY.toFixed(2)}

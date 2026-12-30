@@ -44,6 +44,7 @@ const translations = {
     batchNo: "Batch No",
     customer: "Customer",
     fabric: "Fabric",
+    styleItem: "Style Item",
     filterByBatchNo: "Filter by batch no",
     filterByCustomer: "Filter by customer",
     filterByFabric: "Filter by fabric",
@@ -123,6 +124,7 @@ const translations = {
     batchNo: "பேட்ச் எண்",
     customer: "வாடிக்கையாளர்",
     fabric: "துணி",
+    styleItem: "ஸ்டைல் ஐட்டம்",
     filterByBatchNo: "பேட்ச் எண் மூலம் வடிகட்டுக",
     filterByCustomer: "வாடிக்கையாளர் மூலம் வடிகட்டுக",
     filterByFabric: "துணி மூலம் வடிகட்டுக",
@@ -203,6 +205,7 @@ const translations = {
     batchNo: "बैच नं.",
     customer: "ग्राहक",
     fabric: "फ़ैब्रिक",
+    styleItem: "स्टाइल आइटम",
     filterByBatchNo: "बैच नं. से फ़िल्टर करें",
     filterByCustomer: "ग्राहक से फ़िल्टर करें",
     filterByFabric: "फ़ैब्रिक से फ़िल्टर करें",
@@ -516,20 +519,22 @@ const UnLoadingPreparation = () => {
     return (apiResponse.data || []).filter((lot) => {
       const matchesSearch =
         !searchQuery ||
-        lot.BATCHNO.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        lot.CUSTNAME.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        lot.FABRIC.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        lot?.MACHINE?.toLowerCase().includes(searchQuery.toLowerCase());
+        lot?.BATCHNO?.toLowerCase?.().includes(searchQuery.toLowerCase()) ||
+        lot?.CUSTNAME?.toLowerCase?.().includes(searchQuery.toLowerCase()) ||
+        lot?.FABRIC?.toLowerCase?.().includes(searchQuery.toLowerCase()) ||
+        lot?.STYLEITEM?.toLowerCase?.().includes(searchQuery.toLowerCase()) ||
+        lot?.MACHINE?.toLowerCase?.().includes(searchQuery.toLowerCase());
 
       const batchNoMatch =
         !filters.batchNo ||
-        lot.BATCHNO.toLowerCase().includes(filters.batchNo.toLowerCase());
+        lot?.BATCHNO?.toLowerCase?.().includes(filters.batchNo.toLowerCase());
       const customerMatch =
         !filters.customer ||
-        lot.CUSTNAME.toLowerCase().includes(filters.customer.toLowerCase());
+        lot?.CUSTNAME?.toLowerCase?.().includes(filters.customer.toLowerCase());
       const fabricMatch =
         !filters.fabric ||
-        lot.FABRIC.toLowerCase().includes(filters.fabric.toLowerCase());
+        lot?.FABRIC?.toLowerCase?.().includes(filters.fabric.toLowerCase()) ||
+        lot?.STYLEITEM?.toLowerCase?.().includes(filters.fabric.toLowerCase());
       const statusMatch =
         !filters.status ||
         (filters.status === "completed" ? lot.ENDT : !lot.ENDT);
@@ -860,6 +865,7 @@ const UnLoadingPreparation = () => {
             <div className="grid grid-cols-2 gap-3">
               <InfoItem label={t.color} value={mainItem.COLOR} />
               <InfoItem label={t.fabric} value={mainItem.FABRIC} />
+              <InfoItem label={t.styleItem} value={mainItem.STYLEITEM} />
               <InfoItem label={t.quantity} value={totalQuantity.toFixed(2)} />
               <InfoItem label={t.process} value={mainItem.PROCESSNAME} />
               <InfoItem label={t.partyDc} value={mainItem.PARTYDC} />
@@ -878,6 +884,7 @@ const UnLoadingPreparation = () => {
                       <tr>
                         <th className="px-3 py-2 text-left">{t.grnNo}</th>
                         <th className="px-3 py-2 text-left">{t.fabric}</th>
+                        <th className="px-3 py-2 text-left">{t.styleItem}</th>
                         <th className="px-3 py-2 text-left">{t.quantity}</th>
                       </tr>
                     </thead>
@@ -886,6 +893,7 @@ const UnLoadingPreparation = () => {
                         <tr key={index} className="hover:bg-gray-50">
                           <td className="px-3 py-2">{item.GRNNO}</td>
                           <td className="px-3 py-2">{item.FABRIC}</td>
+                          <td className="px-3 py-2">{item.STYLEITEM}</td>
                           <td className="px-3 py-2">
                             {item.ACCEPTEDQTY ?? item.BATQTY}
                           </td>
@@ -979,13 +987,15 @@ const UnLoadingPreparation = () => {
           items: [item],
           BATQTY: item.BATQTY,
           ACCEPTEDQTY: item.ACCEPTEDQTY ?? item.BATQTY,
-          FABRIC: new Set([item.FABRIC]),
+          FABRIC: new Set(item.FABRIC ? [item.FABRIC] : []),
+          STYLEITEM: new Set(item.STYLEITEM ? [item.STYLEITEM] : []),
           GRNNO: new Set([item.GRNNO]),
         };
       } else {
         acc[key].BATQTY += item.BATQTY;
         acc[key].ACCEPTEDQTY += item.ACCEPTEDQTY ?? item.BATQTY;
-        acc[key].FABRIC.add(item.FABRIC);
+        if (item.FABRIC) acc[key].FABRIC.add(item.FABRIC);
+        if (item.STYLEITEM) acc[key].STYLEITEM.add(item.STYLEITEM);
         acc[key].GRNNO.add(item.GRNNO);
         acc[key].items.push(item);
       }
@@ -995,6 +1005,7 @@ const UnLoadingPreparation = () => {
     const processedData = Object.values(groupedData).map((group) => ({
       ...group,
       FABRIC: Array.from(group.FABRIC).join(", "),
+      STYLEITEM: Array.from(group.STYLEITEM).join(", "),
       GRNNO: Array.from(group.GRNNO).join(", "),
     }));
 
@@ -1020,6 +1031,7 @@ const UnLoadingPreparation = () => {
                     { label: t.customer, value: item.CUSTNAME },
                     { label: t.color, value: item.COLOR },
                     { label: t.fabric, value: item.FABRIC },
+                    { label: t.styleItem, value: item.STYLEITEM },
                     { label: t.grnNo, value: item.GRNNO },
                     { label: t.quantity, value: item.ACCEPTEDQTY },
                     {
@@ -1076,7 +1088,8 @@ const UnLoadingPreparation = () => {
           items: [item],
           BATQTY: item.BATQTY,
           ACCEPTEDQTY: item.ACCEPTEDQTY ?? item.BATQTY,
-          FABRIC: new Set([item.FABRIC]),
+          FABRIC: new Set(item.FABRIC ? [item.FABRIC] : []),
+          STYLEITEM: new Set(item.STYLEITEM ? [item.STYLEITEM] : []),
           GRNNO: new Set([item.GRNNO]),
           hasIncomplete: !item.ENDT,
           PARTYDC: new Set([item.PARTYDC]),
@@ -1084,7 +1097,8 @@ const UnLoadingPreparation = () => {
       } else {
         acc[key].BATQTY += item.BATQTY;
         acc[key].ACCEPTEDQTY += item.ACCEPTEDQTY ?? item.BATQTY;
-        acc[key].FABRIC.add(item.FABRIC);
+        if (item.FABRIC) acc[key].FABRIC.add(item.FABRIC);
+        if (item.STYLEITEM) acc[key].STYLEITEM.add(item.STYLEITEM);
         acc[key].GRNNO.add(item.GRNNO);
         acc[key].PARTYDC.add(item.PARTYDC);
         acc[key].items.push(item);
@@ -1096,6 +1110,7 @@ const UnLoadingPreparation = () => {
     const processedData = Object.values(groupedData).map((group) => ({
       ...group,
       FABRIC: Array.from(group.FABRIC).join(", "),
+      STYLEITEM: Array.from(group.STYLEITEM).join(", "),
       GRNNO: Array.from(group.GRNNO).join(", "),
       PARTYDC: Array.from(group.PARTYDC).join(", "),
     }));
@@ -1118,6 +1133,9 @@ const UnLoadingPreparation = () => {
                   </th>
                   <th className="text-left px-4 py-2 min-w-[160px]">
                     {t.fabric}
+                  </th>
+                  <th className="text-left px-4 py-2 min-w-[160px]">
+                    {t.styleItem}
                   </th>
                   <th className="text-left px-4 py-2 min-w-[120px]">
                     {t.grnNo}
@@ -1149,6 +1167,7 @@ const UnLoadingPreparation = () => {
                       {item.PROCESSNAME}
                     </td>
                     <td className="px-4 py-2">{item.FABRIC}</td>
+                    <td className="px-4 py-2">{item.STYLEITEM}</td>
                     <td className="px-4 py-2">{item.GRNNO}</td>
                     <td className="px-4 py-2 text-right">
                       {item.ACCEPTEDQTY.toFixed(2)}

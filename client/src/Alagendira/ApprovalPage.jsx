@@ -248,19 +248,21 @@ const ApprovalPreparation = () => {
     return (apiResponse.data || []).filter((lot) => {
       const matchesSearch =
         !searchQuery ||
-        lot.BATCHNO.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        lot.CUSTNAME.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        lot.FABRIC.toLowerCase().includes(searchQuery.toLowerCase());
+        lot?.BATCHNO?.toLowerCase?.().includes(searchQuery.toLowerCase()) ||
+        lot?.CUSTNAME?.toLowerCase?.().includes(searchQuery.toLowerCase()) ||
+        lot?.FABRIC?.toLowerCase?.().includes(searchQuery.toLowerCase()) ||
+        lot?.STYLEITEM?.toLowerCase?.().includes(searchQuery.toLowerCase());
 
       const batchNoMatch =
         !filters.batchNo ||
-        lot.BATCHNO.toLowerCase().includes(filters.batchNo.toLowerCase());
+        lot?.BATCHNO?.toLowerCase?.().includes(filters.batchNo.toLowerCase());
       const customerMatch =
         !filters.customer ||
-        lot.CUSTNAME.toLowerCase().includes(filters.customer.toLowerCase());
+        lot?.CUSTNAME?.toLowerCase?.().includes(filters.customer.toLowerCase());
       const fabricMatch =
         !filters.fabric ||
-        lot.FABRIC.toLowerCase().includes(filters.fabric.toLowerCase());
+        lot?.FABRIC?.toLowerCase?.().includes(filters.fabric.toLowerCase()) ||
+        lot?.STYLEITEM?.toLowerCase?.().includes(filters.fabric.toLowerCase());
       const statusMatch =
         !filters.status ||
         (filters.status === "completed" ? lot.ENDT : !lot.ENDT);
@@ -383,9 +385,23 @@ const ApprovalPreparation = () => {
                 <div>
                   <span className="text-gray-600">Fabrics:</span>
                   <span className="ml-1 font-medium">
-                    {[...new Set(selectedLot.map((item) => item.FABRIC))].join(
-                      ", ",
-                    )}
+                    {[
+                      ...new Set(
+                        selectedLot.map((item) => item.FABRIC).filter(Boolean),
+                      ),
+                    ].join(", ")}
+                  </span>
+                </div>
+                <div>
+                  <span className="text-gray-600">Style Items:</span>
+                  <span className="ml-1 font-medium">
+                    {[
+                      ...new Set(
+                        selectedLot
+                          .map((item) => item.STYLEITEM)
+                          .filter(Boolean),
+                      ),
+                    ].join(", ") || "-"}
                   </span>
                 </div>
                 <div>
@@ -405,6 +421,7 @@ const ApprovalPreparation = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <InfoItem label="Color" value={mainItem.COLOR} />
               <InfoItem label="Fabric" value={mainItem.FABRIC} />
+              <InfoItem label="Style Item" value={mainItem.STYLEITEM} />
               <InfoItem label="GRN No" value={mainItem.GRNNO} />
               <InfoItem
                 label="Quantity"
@@ -442,6 +459,7 @@ const ApprovalPreparation = () => {
                     <tr>
                       <th className="px-3 py-2 text-left">GRN No</th>
                       <th className="px-3 py-2 text-left">Fabric</th>
+                      <th className="px-3 py-2 text-left">Style Item</th>
                       <th className="px-3 py-2 text-left">Quantity</th>
                     </tr>
                   </thead>
@@ -450,6 +468,7 @@ const ApprovalPreparation = () => {
                       <tr key={index} className="hover:bg-gray-50">
                         <td className="px-3 py-2">{item.GRNNO}</td>
                         <td className="px-3 py-2">{item.FABRIC}</td>
+                        <td className="px-3 py-2">{item.STYLEITEM}</td>
                         <td className="px-3 py-2">
                           {item.ACCEPTEDQTY ?? item.BATQTY}
                         </td>
@@ -480,13 +499,15 @@ const ApprovalPreparation = () => {
           items: [item],
           BATQTY: item.BATQTY,
           ACCEPTEDQTY: item.ACCEPTEDQTY ?? item.BATQTY,
-          FABRIC: new Set([item.FABRIC]),
+          FABRIC: new Set(item.FABRIC ? [item.FABRIC] : []),
+          STYLEITEM: new Set(item.STYLEITEM ? [item.STYLEITEM] : []),
           GRNNO: new Set([item.GRNNO]),
         };
       } else {
         acc[key].BATQTY += item.BATQTY;
         acc[key].ACCEPTEDQTY += item.ACCEPTEDQTY ?? item.BATQTY;
-        acc[key].FABRIC.add(item.FABRIC);
+        if (item.FABRIC) acc[key].FABRIC.add(item.FABRIC);
+        if (item.STYLEITEM) acc[key].STYLEITEM.add(item.STYLEITEM);
         acc[key].GRNNO.add(item.GRNNO);
         acc[key].items.push(item);
       }
@@ -496,6 +517,7 @@ const ApprovalPreparation = () => {
     const processedData = Object.values(groupedData).map((group) => ({
       ...group,
       FABRIC: Array.from(group.FABRIC).join(", "),
+      STYLEITEM: Array.from(group.STYLEITEM).join(", "),
       GRNNO: Array.from(group.GRNNO).join(", "),
     }));
 
@@ -521,6 +543,7 @@ const ApprovalPreparation = () => {
                     { label: "Customer", value: item.CUSTNAME },
                     { label: "Color", value: item.COLOR },
                     { label: "Fabric", value: item.FABRIC },
+                    { label: "Style Item", value: item.STYLEITEM },
                     { label: "GRN No", value: item.GRNNO },
                     { label: "Quantity", value: item.ACCEPTEDQTY },
                     {
@@ -575,7 +598,8 @@ const ApprovalPreparation = () => {
           items: [item],
           BATQTY: item.BATQTY,
           ACCEPTEDQTY: item.ACCEPTEDQTY ?? item.BATQTY,
-          FABRIC: new Set([item.FABRIC]),
+          FABRIC: new Set(item.FABRIC ? [item.FABRIC] : []),
+          STYLEITEM: new Set(item.STYLEITEM ? [item.STYLEITEM] : []),
           GRNNO: new Set([item.GRNNO]),
           hasIncomplete: !item.ENDT,
           PARTYDC: new Set([item.PARTYDC]),
@@ -583,7 +607,8 @@ const ApprovalPreparation = () => {
       } else {
         acc[key].BATQTY += item.BATQTY;
         acc[key].ACCEPTEDQTY += item.ACCEPTEDQTY ?? item.BATQTY;
-        acc[key].FABRIC.add(item.FABRIC);
+        if (item.FABRIC) acc[key].FABRIC.add(item.FABRIC);
+        if (item.STYLEITEM) acc[key].STYLEITEM.add(item.STYLEITEM);
         acc[key].GRNNO.add(item.GRNNO);
         acc[key].PARTYDC.add(item.PARTYDC);
         acc[key].items.push(item);
@@ -595,6 +620,7 @@ const ApprovalPreparation = () => {
     const processedData = Object.values(groupedData).map((group) => ({
       ...group,
       FABRIC: Array.from(group.FABRIC).join(", "),
+      STYLEITEM: Array.from(group.STYLEITEM).join(", "),
       GRNNO: Array.from(group.GRNNO).join(", "),
       PARTYDC: Array.from(group.PARTYDC).join(", "),
     }));
@@ -614,6 +640,9 @@ const ApprovalPreparation = () => {
                   </th>
                   <th className="text-left px-4 py-2 min-w-[160px]">Process</th>
                   <th className="text-left px-4 py-2 min-w-[160px]">Fabric</th>
+                  <th className="text-left px-4 py-2 min-w-[160px]">
+                    Style Item
+                  </th>
                   <th className="text-left px-4 py-2 min-w-[120px]">GRN No</th>
                   <th className="text-right px-4 py-2 w-[80px]">Qty</th>
                   <th className="text-left px-4 py-2 min-w-[120px]">Status</th>
@@ -638,6 +667,7 @@ const ApprovalPreparation = () => {
                       {item.PROCESSNAME}
                     </td>
                     <td className="px-4 py-2">{item.FABRIC}</td>
+                    <td className="px-4 py-2">{item.STYLEITEM}</td>
                     <td className="px-4 py-2">{item.GRNNO}</td>
                     <td className="px-4 py-2 text-right">
                       {item.ACCEPTEDQTY.toFixed(2)}
