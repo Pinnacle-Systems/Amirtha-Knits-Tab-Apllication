@@ -14,6 +14,7 @@ export async function get(req, res) {
             WHERE ZA.BATCHNO = A.BATCHNO
               AND ZA.ROUTE = A.ROUTE
               AND ZA.FABRIC = A.FABRIC
+              AND (ZA.FABRIC = A.FABRIC OR ZA.STYLEITEM=A.STYLEITEM)
               AND ZA.COMPCODE = A.COMPCODE
           ) AS SNO1
         FROM GTLOTDETAILS A
@@ -53,8 +54,6 @@ export async function get(req, res) {
   }
 }
 
-
-
 function logResolvedSQL(query, params) {
   const resolved = query.replace(/:\w+/g, (match) => {
     const key = match.slice(1);
@@ -70,7 +69,7 @@ function logResolvedSQL(query, params) {
 
     if (value === undefined) {
       console.warn(`WARNING: No value found for parameter ${match}`);
-      return 'NULL';
+      return "NULL";
     }
 
     return value;
@@ -96,9 +95,9 @@ export async function updateRevertDetail(req, res) {
     `;
 
     const updateParams = {
-      APPROVED: payload.STATUS,  
+      APPROVED: payload.STATUS,
       BATCHNO: data.BATCHNO,
-      PROCESSNAME: data.PROCESSNAME
+      PROCESSNAME: data.PROCESSNAME,
     };
 
     logResolvedSQL(updateSql, updateParams);
@@ -130,8 +129,8 @@ export async function updateRevertDetail(req, res) {
       MACHINE: data.MACHINE,
       ROUTE: data.ROUTE,
       SNO: Number(data.SNO),
-      APPROVED: payload.STATUS,  // Corrected key name
-      APPDT: new Date(payload.STDTIME)
+      APPROVED: payload.STATUS, // Corrected key name
+      APPDT: new Date(payload.STDTIME),
     };
 
     logResolvedSQL(insertSql, insertParams);
@@ -141,22 +140,21 @@ export async function updateRevertDetail(req, res) {
     if (updateResponse.rowsAffected && updateResponse.rowsAffected > 0) {
       return res.json({
         statusCode: 0,
-        message: "Unloading updated and inserted successfully"
+        message: "Unloading updated and inserted successfully",
       });
     } else {
       return res.status(404).json({
         statusCode: 1,
-        message: "Unloading record not found"
+        message: "Unloading record not found",
       });
     }
-
   } catch (err) {
     console.error("Error updating/inserting unloading record:", err);
     await connection.rollback?.();
     return res.status(500).json({
       statusCode: -1,
       error: "Internal Server Error",
-      details: err.message
+      details: err.message,
     });
   } finally {
     await connection.close?.();

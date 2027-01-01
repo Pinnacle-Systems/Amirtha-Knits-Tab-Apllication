@@ -2,7 +2,7 @@ import { getConnection } from "../constants/db.connection.js";
 
 export async function get(req, res) {
   const connection = await getConnection(res);
-        const { branch } = req.query
+  const { branch } = req.query;
 
   try {
     let sql;
@@ -12,12 +12,12 @@ SELECT * FROM GTLOTDETAILS A
 WHERE A.SNO = (
 SELECT MAX(AA.SNO) FROM GTLOTDETAILS AA
 WHERE AA.STATUS IS NOT NULL
-AND AA.BATCHNO = A.BATCHNO AND AA.GRNNO = A.GRNNO AND AA.ROUTE = A.ROUTE AND AA.FABRIC = A.FABRIC
+AND AA.BATCHNO = A.BATCHNO AND AA.GRNNO = A.GRNNO AND AA.ROUTE = A.ROUTE AND (AA.FABRIC = A.FABRIC OR AA.STYLEITEM=A.STYLEITEM)
 AND AA.COMPCODE = :compcode
 )
 ORDER BY CUSTNAME,BATCHNO,GRNNO,ROUTE,FABRIC
     `;
-    const result = await connection.execute(sql,{compcode:branch});
+    const result = await connection.execute(sql, { compcode: branch });
     let resp = result.rows.map((i) => {
       let newObj = {};
       for (
@@ -39,7 +39,6 @@ ORDER BY CUSTNAME,BATCHNO,GRNNO,ROUTE,FABRIC
     await connection.close();
   }
 }
-
 
 function logResolvedSQL(query, params) {
   const resolved = query.replace(/:\w+/g, (match) => {
@@ -73,7 +72,7 @@ export async function updateRevertDetail(req, res) {
         details: "ID must be a valid number",
       });
     }
-    console.log(data.PROCESSNAME,data.STATUS,"PROCESSNAME")
+    console.log(data.PROCESSNAME, data.STATUS, "PROCESSNAME");
     const updateQueries = [];
 
     if (data.PROCESSNAME === "LOT PREPERATION") {
@@ -121,31 +120,28 @@ export async function updateRevertDetail(req, res) {
           });
         }
       }
-
-    
     }
-      if (data.STATUS == "UNLOADING") {
-          updateQueries.push({
-            sql: `UPDATE GTLOTDETAILS
+    if (data.STATUS == "UNLOADING") {
+      updateQueries.push({
+        sql: `UPDATE GTLOTDETAILS
                   SET STATUS = 'LOADING',
                       ENDT = NULL,
                       CONTRACTOR1 = NULL
                   WHERE BATCHNO = :BATCHNO AND PROCESSNAME = :PROCESSNAME`,
-            params: { BATCHNO: data.BATCHNO, PROCESSNAME: data.PROCESSNAME },
-          });
-       
-      }
-      if(data.STATUS == "LOADING" && data.PROCESSNAME != "DYEING"  ){
-updateQueries.push({
-            sql: `UPDATE GTLOTDETAILS
+        params: { BATCHNO: data.BATCHNO, PROCESSNAME: data.PROCESSNAME },
+      });
+    }
+    if (data.STATUS == "LOADING" && data.PROCESSNAME != "DYEING") {
+      updateQueries.push({
+        sql: `UPDATE GTLOTDETAILS
                   SET STATUS = NULL,
                       STDT = NULL,
                       MACHINE = NULL,
                       CONTRACTOR = NULL
                   WHERE BATCHNO = :BATCHNO AND PROCESSNAME = :PROCESSNAME`,
-            params: { BATCHNO: data.BATCHNO, PROCESSNAME: data.PROCESSNAME },
-          });
-      }
+        params: { BATCHNO: data.BATCHNO, PROCESSNAME: data.PROCESSNAME },
+      });
+    }
 
     for (const { sql, params } of updateQueries) {
       logResolvedSQL(sql, params);
