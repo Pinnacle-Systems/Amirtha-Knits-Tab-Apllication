@@ -10,9 +10,9 @@ const brtdbConfig = {
   user: process.env.DB_USER,
   password: process.env.DB_PASSWORD,
   connectString: process.env.DB_CONNECT_STRING,
-  poolMin: 10, // always keep 10 connections ready
+  poolMin: 2, // keep 2 connections ready without triggering listener bursts
   poolMax: 50, // handle 40+ users comfortably with buffer
-  poolIncrement: 5, // grow by 5 at a time under load
+  poolIncrement: 2, // grow by 2 at a time under load
   poolTimeout: 180, // close idle connections after 2 minutes
   poolPingInterval: 60, // check connections are alive every 60s
   queueTimeout: 10000, // if no connection free in 10s → throw error

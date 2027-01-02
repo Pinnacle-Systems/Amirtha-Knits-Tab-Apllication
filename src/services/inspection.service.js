@@ -12,8 +12,7 @@ export async function get(req, res) {
             SELECT MAX(ZA.SNO)
             FROM GTLOTDETAILS ZA
             WHERE ZA.BATCHNO = A.BATCHNO
-              AND ZA.ROUTE = A.ROUTE
-              AND ZA.FABRIC = A.FABRIC
+              AND ZA.ROUTE = A.ROUTE   
               AND (ZA.FABRIC = A.FABRIC OR ZA.STYLEITEM=A.STYLEITEM)
               AND ZA.COMPCODE = A.COMPCODE
           ) AS SNO1
